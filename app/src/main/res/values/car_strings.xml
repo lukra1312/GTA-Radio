@@ -7,12 +7,8 @@
     <string name="car_add_favourite">Add to favourites</string>
     <string name="car_remove_favourite">Remove from favourites</string>
     <string name="no_matching_station">No matching station</string>
-    <string name="car_dial_name">GTA Dial Karussell</string>
     <string name="car_dial_on_air">On air</string>
-    <string name="car_dial_tuning">Tuning…</string>
     <string name="car_dial_paused">Tap the station to play</string>
-    <string name="car_dial_failed">No signal. Tap to retry</string>
-    <string name="car_dial_empty">Scan for radios on your phone first</string>
     <string name="dial_no_favourites">Save stations with the heart first</string>
     <string name="car_stations">Stations</string>
     <string name="car_next_game">Next game</string>

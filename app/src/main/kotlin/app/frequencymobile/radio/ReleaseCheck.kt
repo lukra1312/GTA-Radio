@@ -91,6 +91,8 @@ internal class ReleaseCheck(private val activity: Activity) {
         }
         if (checking) return
         val now = System.currentTimeMillis()
+        // The original app's releases would install as a second app next to this build.
+        if (!requested && BuildConfig.BUILD_TYPE == "diagnostic") return
         if (!requested && !automaticUpdateCheckDue(now, prefs.getLong(LAST_CHECK, 0))) return
         checking = true
         prefs.edit().putLong(LAST_CHECK, now).apply()
