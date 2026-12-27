@@ -121,9 +121,35 @@ public final class RadioService extends MediaLibraryService {
 
     private long livePosition(Catalog.Station station, long duration) {
         if (!station.id.equals(pausedStation)) return C.TIME_UNSET;
+        boolean live = AfterPause.selected(preferences) == AfterPause.LIVE;
+        if (!live) return RecordingPosition.afterPause(pausedPosition, 0, duration);
         long elapsed = SystemClock.elapsedRealtime() - pausedAt;
         playbackDiagnostics.record(station.id, "Retuning live after pause · " + elapsed + " ms");
         return RecordingPosition.afterPause(pausedPosition, elapsed, duration);
+    }
+
+    private void rememberPause() {
+        if (!tuneHasPlayed || engine.getPlayerError() != null) return;
+        pausedStation = currentStationId();
+        pausedPosition = engine.getCurrentPosition();
+        pausedAt = SystemClock.elapsedRealtime();
+    }
+
+    /** Continues a paused station from what is already loaded, even without a connection. */
+    private boolean resumeFromBuffer(Catalog.Station station) {
+        int state = engine.getPlaybackState();
+        if (AfterPause.selected(preferences) != AfterPause.CONTINUE || station == null || station != current()
+                || !station.id.equals(pausedStation) || catalog.excluded(station) || engine.getPlayWhenReady()
+                || engine.getPlayerError() != null
+                || (state != Player.STATE_READY && state != Player.STATE_BUFFERING)) return false;
+        playbackDiagnostics.record(station.id, "Continuing after pause · "
+                + engine.getTotalBufferedDuration() + " ms buffered");
+        pausedStation = null;
+        cancelRecordingRecovery();
+        finishStationSearch(0, null);
+        engine.play();
+        if (!engine.isPlaying()) beginRequest();
+        return true;
     }
 
     private void restoreSelectionIfReady() {
@@ -254,6 +280,8 @@ public final class RadioService extends MediaLibraryService {
             adjacentAudio.setSpeculationEnabled(dataProfile() != PreloadPolicy.Profile.LOW);
             lastPreloadMode = null;
             updatePreloads();
+        } else if (BufferAhead.KEY.equals(key)) {
+            adjacentAudio.setBufferAhead(BufferAhead.selected(prefs));
         } else if (TuningEffect.KEY.equals(key) && TuningEffect.selected(prefs) == TuningEffect.OFF) {
             stopTuning();
         }
@@ -275,6 +303,7 @@ public final class RadioService extends MediaLibraryService {
         adjacentAudio = new AdjacentAudioBuffer(this, catalog.discovery.mediaSourceFactory(), playbackDiagnostics,
                 this::reassessSource);
         adjacentAudio.setSpeculationEnabled(dataProfile() != PreloadPolicy.Profile.LOW);
+        adjacentAudio.setBufferAhead(BufferAhead.selected(preferences));
         engine = adjacentAudio.player;
         engine.addAnalyticsListener(new AnalyticsListener() {
             @Override public void onLoadError(EventTime event, LoadEventInfo info, MediaLoadData data,
@@ -309,6 +338,9 @@ public final class RadioService extends MediaLibraryService {
                 updateStationSearch();
                 updatePlaybackBuffering();
                 if (stationSearch == null || engine.getPlayerError() == null) updateTuning();
+                // The player also pauses by itself, such as when the car's Bluetooth disconnects.
+                if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && !engine.getPlayWhenReady()
+                        && pausedStation == null && engine.getPlaybackState() != Player.STATE_IDLE) rememberPause();
                 if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED)
                         || events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED)
                         || events.contains(Player.EVENT_IS_PLAYING_CHANGED)
@@ -659,6 +691,7 @@ public final class RadioService extends MediaLibraryService {
             finishStationSearch(0, null);
             return;
         }
+        if (resumeFromBuffer(station)) return;
         tune(station);
     }
 
@@ -1082,6 +1115,7 @@ public final class RadioService extends MediaLibraryService {
             restoreSelectionIfReady();
             if (!engine.getPlayWhenReady() || engine.getPlaybackState() == Player.STATE_IDLE) {
                 Catalog.Station station = current();
+                if (resumeFromBuffer(station)) return;
                 if (catalog.available(station)) {
                     tune(station);
                 } else if (favouritesPlayback()) {
@@ -1097,11 +1131,7 @@ public final class RadioService extends MediaLibraryService {
             else pause();
         }
         @Override public void pause() {
-            if (engine.getPlayWhenReady() && tuneHasPlayed && engine.getPlayerError() == null) {
-                pausedStation = currentStationId();
-                pausedPosition = engine.getCurrentPosition();
-                pausedAt = SystemClock.elapsedRealtime();
-            }
+            if (engine.getPlayWhenReady()) rememberPause();
             cancelRecordingRecovery();
             finishStationSearch(0);
             engine.pause();

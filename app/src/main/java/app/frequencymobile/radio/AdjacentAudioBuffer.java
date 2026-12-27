@@ -9,7 +9,6 @@ import android.os.SystemClock;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRendererCapabilitiesList;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -62,6 +61,7 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
     private final PreloadMediaSource.Factory factory;
     private final RendererCapabilitiesList renderers;
     private final DefaultTrackSelector selector;
+    private final AheadLoadControl loadControl = new AheadLoadControl();
     private PreloadMediaSource playing;
     private Probe probe;
     private boolean released;
@@ -77,9 +77,6 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
         selector = new DefaultTrackSelector(context);
         DefaultBandwidthMeter bandwidth = DefaultBandwidthMeter.getSingletonInstance(context);
         selector.init(() -> {}, bandwidth);
-        DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(20_000, 50_000, 350, 4_000)
-                .build();
         playbackThread.start();
         Looper looper = playbackThread.getLooper();
         factory = new PreloadMediaSource.Factory(mediaSources, this, selector, bandwidth,
@@ -90,6 +87,8 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
                 .setLoadControl(loadControl)
                 .build();
     }
+
+    void setBufferAhead(BufferAhead ahead) { loadControl.setTarget(ahead.targetMs); }
 
     void retryAfterRecovery() {
         boolean retry = failures.resetAfterRecovery();
@@ -193,6 +192,7 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
     }
 
     String setStation(MediaItem item, long positionMs, boolean exactPosition) {
+        loadControl.stationChanged();
         Buffer buffer = buffers.remove(item.mediaId);
         PreloadMediaSource previous = playing;
         playing = null;

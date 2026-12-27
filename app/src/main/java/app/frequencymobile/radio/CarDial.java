@@ -31,6 +31,12 @@ final class CarDial {
                 game == null ? null : Artwork.logo(context, game.art("badge")), pixelFont(context), width, height, stable, square);
     }
 
+    /** Adds the minutes loaded ahead to a status line. */
+    static String withBuffer(Context context, String status, long bufferedMs) {
+        long minutes = BufferAhead.minutes(bufferedMs);
+        return minutes == 0 ? status : status + " · " + context.getString(R.string.buffer_status, minutes);
+    }
+
     static Bitmap artwork(Context context, Catalog.Station station, int size) {
         List<Catalog.Station> stations = Catalog.get(context).availableStations(station.game.stations);
         if (!stations.contains(station)) stations = List.of(station);

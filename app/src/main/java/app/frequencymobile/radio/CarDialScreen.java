@@ -39,6 +39,7 @@ import java.util.List;
 final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLifecycleObserver {
     /** Skimming past stations must not start loading each of them. */
     private static final long TUNE_DELAY_MS = 550;
+    private static final long BUFFER_REFRESH_MS = 10_000;
 
     private final Context app;
     private final Catalog catalog;
@@ -50,6 +51,12 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
     private final Runnable catalogListener = () -> handler.post(this::refresh);
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener = (prefs, key) -> {
         if (RadioService.FAVOURITES_KEY.equals(key) || StationExclusions.KEY.equals(key)) refresh();
+    };
+    private final Runnable refreshBuffer = new Runnable() {
+        @Override public void run() {
+            requestFrame();
+            handler.postDelayed(this, BUFFER_REFRESH_MS);
+        }
     };
     private final Choreographer.FrameCallback frame = this::frame;
     private final Player.Listener playerListener = new Player.Listener() {
@@ -89,6 +96,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
     @Override public void onCreate(@NonNull LifecycleOwner owner) {
         getCarContext().getCarService(AppManager.class).setSurfaceCallback(this);
         catalog.discovery.setInUse(this, true);
+        handler.postDelayed(refreshBuffer, BUFFER_REFRESH_MS);
         catalog.discovery.addDiscoveryListener(catalogListener);
         preferences.registerOnSharedPreferenceChangeListener(preferenceListener);
         catalog.discovery.localCatalogue().addListener(this::refresh, handler::post);
@@ -367,6 +375,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         else if (!controller.getPlayWhenReady()) text = R.string.car_dial_paused;
         else if (centred && controller.isPlaying()) text = R.string.car_dial_on_air;
         else text = R.string.car_dial_tuning;
-        return getCarContext().getString(text);
+        String status = getCarContext().getString(text);
+        return centred ? CarDial.withBuffer(getCarContext(), status, controller.getTotalBufferedDuration()) : status;
     }
 }

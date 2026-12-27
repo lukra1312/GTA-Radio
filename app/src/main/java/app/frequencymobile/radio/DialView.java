@@ -18,12 +18,15 @@ final class DialView extends View {
         void tune(Catalog.Station station, boolean fromFavourites);
         void togglePlayback();
         void chooseRecording(Catalog.Station station);
+        /** Audio that can be played without a connection. */
+        long bufferedMs();
         void onCentred(Catalog.Station station);
         /** @param dialId a game or {@link DialSelection#FAVOURITES} */
         void onDialShown(String dialId);
     }
 
     private static final long TUNE_DELAY_MS = 400;
+    private static final long BUFFER_REFRESH_MS = 5_000;
 
     private final Catalog catalog;
     private final SharedPreferences preferences;
@@ -31,6 +34,12 @@ final class DialView extends View {
     private final GestureDetector gestures;
     private final Rect safeArea = new Rect();
     private final Runnable tuneCentred = () -> tuneCentred(false);
+    private final Runnable refreshBuffer = new Runnable() {
+        @Override public void run() {
+            if (isShown()) invalidate();
+            postDelayed(this, BUFFER_REFRESH_MS);
+        }
+    };
     private final Runnable prepare = this::prepare;
     private final Runnable catalogListener = () -> post(this::refresh);
     private DialSelection selection;
@@ -204,6 +213,7 @@ final class DialView extends View {
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         catalog.discovery.addDiscoveryListener(catalogListener);
+        postDelayed(refreshBuffer, BUFFER_REFRESH_MS);
         refresh();
         schedulePrepare();
     }
@@ -212,6 +222,7 @@ final class DialView extends View {
         catalog.discovery.removeDiscoveryListener(catalogListener);
         removeCallbacks(tuneCentred);
         removeCallbacks(prepare);
+        removeCallbacks(refreshBuffer);
         request++;
         super.onDetachedFromWindow();
     }
@@ -258,7 +269,8 @@ final class DialView extends View {
             moving = selection.advance(.1f, now);
         }
         Catalog.Station centred = selection.centred();
-        renderer.draw(canvas, selection.motion.position(), selection.shift(), centred == playing ? status : "");
+        renderer.draw(canvas, selection.motion.position(), selection.shift(),
+                centred == playing ? CarDial.withBuffer(getContext(), status, host.bufferedMs()) : "");
         // The buttons change with the station, which must not happen in the middle of a draw pass.
         if (centred != reported || !selection.id().equals(reportedDial)) post(this::report);
         if (moving) {

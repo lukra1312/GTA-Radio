@@ -479,6 +479,10 @@ public final class MainActivity extends Activity {
                 TuningEffect.selected(preferences), effect -> effect.label, effect -> effect.save(preferences));
         addSettingsSummary(controls, R.string.shuffle_heading, shuffleScope().label,
                 value -> showShuffleChoices()).setId(settingsShuffleValueId);
+        addPlaybackSetting(controls, R.string.buffer_heading, BufferAhead.values(),
+                BufferAhead.selected(preferences), ahead -> ahead.label, ahead -> ahead.save(preferences));
+        addPlaybackSetting(controls, R.string.after_pause_heading, AfterPause.values(),
+                AfterPause.selected(preferences), mode -> mode.label, mode -> mode.save(preferences));
         addDataModeSetting(controls, false);
         addDataModeSetting(controls, true);
 
@@ -1402,6 +1406,9 @@ public final class MainActivity extends Activity {
                 @Override public void togglePlayback() { MainActivity.this.togglePlayback(play); }
                 @Override public void chooseRecording(Catalog.Station station) {
                     showRecordingPicker(station, preferences.getBoolean(RadioService.FAVOURITES_PLAYBACK, false));
+                }
+                @Override public long bufferedMs() {
+                    return controller == null ? 0 : controller.getTotalBufferedDuration();
                 }
                 @Override public void onCentred(Catalog.Station station) { updateFavouriteKey(station); }
                 @Override public void onDialShown(String dialId) { colourDialKeys(dialId); }

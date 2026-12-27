@@ -1,0 +1,11 @@
+<resources>
+    <string name="buffer_heading">Load ahead</string>
+    <string name="buffer_short">Under 1 minute</string>
+    <string name="buffer_five">5 minutes · ~5 MB</string>
+    <string name="buffer_fifteen">15 minutes · ~15 MB</string>
+    <string name="buffer_thirty">30 minutes · ~30 MB</string>
+    <string name="buffer_status">%1$d min ahead</string>
+    <string name="after_pause_heading">After a pause</string>
+    <string name="after_pause_continue">Continue where I stopped</string>
+    <string name="after_pause_live">Return to live</string>
+</resources>
