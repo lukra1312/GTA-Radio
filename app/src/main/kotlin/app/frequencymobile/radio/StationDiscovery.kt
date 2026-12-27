@@ -235,13 +235,13 @@ internal class StationDiscovery(context: Context, private val youtube: YouTubeCl
                 if (connected()) {
                     if (repair) retryMissingSabr() else runCycle()
                 } else {
-                    pause("Waiting for an internet connection.")
+                    pause(app.getString(R.string.scan_issue_offline))
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 youtube.scanNetworkDiagnostics.failure("Check worker ${networkError(error)}")
-                pause("Station checks paused. The app will retry while in use.")
+                pause(app.getString(R.string.scan_issue_paused))
             } finally {
                 phase = null
                 active = false
@@ -269,7 +269,7 @@ internal class StationDiscovery(context: Context, private val youtube: YouTubeCl
                 restore()
                 ready.set(true)
             } catch (_: IOException) {
-                issue = "Could not read saved stations."
+                issue = app.getString(R.string.scan_issue_read)
                 ready.set(false)
             }
         }
@@ -471,7 +471,7 @@ internal class StationDiscovery(context: Context, private val youtube: YouTubeCl
                     log.record(probe.id, "Scan probe unsuccessful")
                 }
                 val minutes = if (result.reason.contains("HTTP 429")) 15 else scanBackoff.nextMinutes()
-                issue = "Checks paused · retry after $minutes min while in use."
+                issue = app.getString(R.string.scan_issue_retry, minutes)
                 resumeAfter = System.currentTimeMillis() + minutes * 60_000L
                 log.record("Scan", "Paused for $minutes min")
                 break
@@ -756,17 +756,17 @@ internal class StationDiscovery(context: Context, private val youtube: YouTubeCl
         if (scanAdvice.hint(current) != before) publish()
     }
 
-    fun advice(): String? = scanAdvice.hint(youtube.scanAdviceContext())?.message
+    fun advice(): String? = scanAdvice.hint(youtube.scanAdviceContext())?.let { app.getString(it.message) }
 
     fun progressText(): String? {
         val snapshot = saved
         val progress = snapshot.scanProgress(requested) ?: return advice()?.takeIf { requested }
         val phase = when {
-            issue != null -> "Scan paused"
-            snapshot.initialComplete -> "Checking radios"
-            else -> "Scanning for radios"
+            issue != null -> app.getString(R.string.scan_phase_paused)
+            snapshot.initialComplete -> app.getString(R.string.scan_phase_checking)
+            else -> app.getString(R.string.scan_phase_scanning)
         }
-        val summary = "$phase · ${progress.checked}/${master.size} checked · ${progress.available} available"
+        val summary = app.getString(R.string.scan_progress, phase, progress.checked, master.size, progress.available)
         return advice()?.let { "$summary\n$it" } ?: summary
     }
 
@@ -777,12 +777,13 @@ internal class StationDiscovery(context: Context, private val youtube: YouTubeCl
     fun status(): String {
         val snapshot = saved
         val summary = when {
-            !requested -> "Scan YouTube to find the radio stations available on this device."
+            !requested -> app.getString(R.string.scan_status_start)
             issue != null -> issue.orEmpty()
-            !snapshot.initialComplete -> "Verified stations will appear as they are found."
-            active -> "Checking saved stations and looking for more."
-            snapshot.visibleStationIds().isNotEmpty() -> "${snapshot.visibleStationIds().size} of ${master.size} radios available"
-            else -> "No compatible recordings found."
+            !snapshot.initialComplete -> app.getString(R.string.scan_status_first)
+            active -> app.getString(R.string.scan_status_more)
+            snapshot.visibleStationIds().isNotEmpty() -> app.getString(
+                R.string.scan_status_available, snapshot.visibleStationIds().size, master.size)
+            else -> app.getString(R.string.scan_status_none)
         }
         return advice()?.let { "$summary\n$it" } ?: summary
     }

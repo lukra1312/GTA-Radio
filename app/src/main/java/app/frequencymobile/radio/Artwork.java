@@ -19,11 +19,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 final class Artwork {
-    private static final LruCache<String, Bitmap> LOGOS = new LruCache<>(12 * 1024 * 1024) {
+    private static final LruCache<String, Bitmap> LOGOS = new LruCache<>(20 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap value) { return value.getAllocationByteCount(); }
     };
-    private static final LruCache<String, Bitmap> COVERS = new LruCache<>(16);
-    private static final ExecutorService COVER_DECODER = Executors.newSingleThreadExecutor();
 
     private Artwork() {}
 
@@ -50,66 +48,6 @@ final class Artwork {
         view.setImageBitmap(logo(context, path));
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return view;
-    }
-
-    static String coverScene(Catalog.Game game) {
-        return switch (game.id) {
-            case "gta1" -> "05";
-            case "london" -> "03";
-            case "gta2" -> "02";
-            case "gta3" -> "06";
-            case "vc" -> "23";
-            case "sa" -> "07";
-            case "lcs" -> "06";
-            case "vcs" -> "01";
-            case "iv" -> "04";
-            case "ctw" -> "02";
-            case "v" -> "02";
-            case "vi" -> "12";
-            default -> game.artwork.isEmpty() ? "logo" : game.artwork.get(0);
-        };
-    }
-
-    static ImageView frostedCover(Context context, Catalog.Game game) {
-        String scene = coverScene(game);
-        String path = game.art(scene + "-glow");
-        ImageView view = new ImageView(context);
-        view.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        Bitmap cached = COVERS.get(path);
-        if (cached != null) {
-            view.setImageBitmap(cached);
-        } else {
-            Context application = context.getApplicationContext();
-            COVER_DECODER.execute(() -> {
-                Bitmap frosted = coverBitmap(application, path);
-                Bitmap image = frosted != null ? frosted : coverBitmap(application, game.art(scene));
-                if (image != null) view.post(() -> view.setImageBitmap(image));
-            });
-        }
-        return view;
-    }
-
-    private static Bitmap coverBitmap(Context context, String path) {
-        Bitmap cached = COVERS.get(path);
-        if (cached != null) return cached;
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;
-        try (InputStream input = context.getAssets().open(path)) {
-            BitmapFactory.decodeStream(input, null, options);
-        } catch (IOException ignored) {
-            return null;
-        }
-        options.inJustDecodeBounds = false;
-        options.inSampleSize = 1;
-        while (options.outWidth / options.inSampleSize >= 960) options.inSampleSize *= 2;
-        try (InputStream input = context.getAssets().open(path)) {
-            Bitmap image = BitmapFactory.decodeStream(input, null, options);
-            if (image != null) COVERS.put(path, image);
-            return image;
-        } catch (IOException ignored) {
-            return null;
-        }
     }
 
     static final class Slideshow extends View {

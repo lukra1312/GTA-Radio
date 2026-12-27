@@ -14,7 +14,8 @@ final class DialSelection {
     final CarDialMotion motion = new CarDialMotion();
     private final Catalog catalog;
     private final SharedPreferences preferences;
-    private final Map<String, String> lastStations = new HashMap<>();
+    /** Kept while the app runs, so that a game opens where it was left. */
+    private static final Map<String, String> lastStations = new HashMap<>();
     /** Null while the favourites are shown. */
     private Catalog.Game game;
     private Catalog.Game lastGame;
@@ -29,6 +30,8 @@ final class DialSelection {
         Catalog.Station station = start != null ? start : catalog.station(Catalog.DEFAULT_STATION);
         lastGame = station.game;
         show(home(station), station.id);
+        followed = station;
+        followedFavourites = playingFavourites();
     }
 
     Catalog.Game game() { return game; }
@@ -64,6 +67,16 @@ final class DialSelection {
         if (next == game) return false;
         open(next, playing);
         shift = direction;
+        return true;
+    }
+
+    /**
+     * Opens a game or, with null, the favourites. Hidden games can be opened too.
+     * @return false if it is open already or has no stations
+     */
+    boolean openDial(Catalog.Game next, Catalog.Station playing) {
+        if (next == game || stationsOf(next).isEmpty()) return false;
+        open(next, playing);
         return true;
     }
 
@@ -159,7 +172,7 @@ final class DialSelection {
 
     private List<Catalog.Game> games() {
         List<Catalog.Game> games = new ArrayList<>();
-        for (Catalog.Game candidate : catalog.availableGames()) {
+        for (Catalog.Game candidate : catalog.selectableGames()) {
             if (!catalog.availableStations(candidate.stations).isEmpty()) games.add(candidate);
         }
         return games;

@@ -8,7 +8,7 @@ import android.view.View;
 
 final class RadioGraphic extends View {
     enum Icon { DOWN, PLAY, PAUSE, PREVIOUS, NEXT, HEART, HEART_FILLED, GRID, UP, CLOSE, CHECK, SHUFFLE,
-        SETTINGS, BACK, GAMEPAD, LEVELS }
+        SETTINGS, BACK, GAMEPAD, LEVELS, DOWNLOAD }
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Icon icon;
@@ -97,6 +97,12 @@ final class RadioGraphic extends View {
                 for (int x : new int[]{4, 14}) {
                     for (int y : new int[]{4, 14}) canvas.drawRoundRect(x, y, x + 6, y + 6, 1.2f, 1.2f, paint);
                 }
+            }
+            case DOWNLOAD -> {
+                canvas.drawLine(12, 3.5f, 12, 15, paint);
+                canvas.drawLine(7, 10.2f, 12, 15.2f, paint);
+                canvas.drawLine(17, 10.2f, 12, 15.2f, paint);
+                canvas.drawLine(4.5f, 20, 19.5f, 20, paint);
             }
             case CLOSE -> {
                 canvas.drawLine(6, 6, 18, 18, paint);

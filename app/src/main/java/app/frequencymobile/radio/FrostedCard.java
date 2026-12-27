@@ -26,19 +26,13 @@ final class FrostedCard extends Drawable {
     private final Paint paint = new Paint();
     private final BitmapShader grain = new BitmapShader(GRAIN, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
     private final Tints tints;
-    private final boolean hasArtwork;
     private LinearGradient surface;
     private RadialGradient firstGlow;
     private RadialGradient secondGlow;
     private int alpha = 255;
 
-    private FrostedCard(Tints tints, boolean hasArtwork) {
+    private FrostedCard(Tints tints) {
         this.tints = tints;
-        this.hasArtwork = hasArtwork;
-    }
-
-    static FrostedCard game(int tint) {
-        return new FrostedCard(new Tints(tint, tint), true);
     }
 
     static FrostedCard station(String id, Bitmap logo, int gameTint) {
@@ -47,25 +41,18 @@ final class FrostedCard extends Drawable {
             tints = readTints(logo, gameTint);
             TINTS.put(id, tints);
         }
-        return new FrostedCard(tints, false);
+        return new FrostedCard(tints);
     }
 
     @Override protected void onBoundsChange(Rect bounds) {
         float width = bounds.width();
         float height = bounds.height();
         if (width <= 0 || height <= 0) return;
-        if (hasArtwork) {
-            int tintedShadow = blend(0xff171320, tints.first, .21f);
-            surface = new LinearGradient(0, 0, 0, height,
-                    new int[]{transparent(tintedShadow, 92), 0x7515101a, 0xd6131016},
-                    new float[]{0, .48f, 1}, Shader.TileMode.CLAMP);
-        } else {
-            int highlight = blend(0xff302a30, tints.first, .17f);
-            surface = new LinearGradient(0, 0, 0, height, highlight, CHARCOAL, Shader.TileMode.CLAMP);
-            float radius = Math.max(width, height);
-            firstGlow = glow(width * .10f, height * .09f, radius * .72f, tints.first, 122);
-            secondGlow = glow(width * .91f, height * .88f, radius * .63f, tints.second, 99);
-        }
+        int highlight = blend(0xff302a30, tints.first, .17f);
+        surface = new LinearGradient(0, 0, 0, height, highlight, CHARCOAL, Shader.TileMode.CLAMP);
+        float radius = Math.max(width, height);
+        firstGlow = glow(width * .10f, height * .09f, radius * .72f, tints.first, 122);
+        secondGlow = glow(width * .91f, height * .88f, radius * .63f, tints.second, 99);
     }
 
     @Override public void draw(Canvas canvas) {
@@ -74,10 +61,8 @@ final class FrostedCard extends Drawable {
         canvas.translate(getBounds().left, getBounds().top);
         paint.setAlpha(alpha);
         drawLayer(canvas, surface);
-        if (!hasArtwork) {
-            drawLayer(canvas, firstGlow);
-            drawLayer(canvas, secondGlow);
-        }
+        drawLayer(canvas, firstGlow);
+        drawLayer(canvas, secondGlow);
         drawLayer(canvas, grain);
         canvas.restoreToCount(save);
     }

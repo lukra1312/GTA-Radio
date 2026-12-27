@@ -87,7 +87,7 @@ internal class ReleaseCheck(private val activity: Activity) {
         if (!foreground || prompt != null) return
         if (requested) {
             manual = true
-            toast("Checking for updates…")
+            toast(R.string.update_checking)
         }
         if (checking) return
         val now = System.currentTimeMillis()
@@ -105,11 +105,11 @@ internal class ReleaseCheck(private val activity: Activity) {
             manual = false
             if (activity.isFinishing || activity.isDestroyed) return@launch
             if (release == null) {
-                if (foreground && notify) toast("Couldn’t check GitHub for updates. Try again later.")
+                if (foreground && notify) toast(R.string.update_failed)
                 return@launch
             }
             if (!isNewer(release.tag, BuildConfig.VERSION_NAME)) {
-                if (foreground && notify) toast("GTA Radio is up to date")
+                if (foreground && notify) toast(R.string.update_none)
                 return@launch
             }
             if (foreground) showUpdate(release) else pendingRelease = release
@@ -119,15 +119,15 @@ internal class ReleaseCheck(private val activity: Activity) {
     private fun showUpdate(release: Release) {
         val page = releaseLink(release.tag, emptyList())
         val builder = AlertDialog.Builder(activity)
-            .setTitle("GTA Radio ${release.tag} is available")
-            .setMessage("You have ${BuildConfig.VERSION_NAME}. Get the update from GitHub.")
-            .setNegativeButton("Later", null)
+            .setTitle(activity.getString(R.string.update_title, release.tag))
+            .setMessage(activity.getString(R.string.update_message, BuildConfig.VERSION_NAME))
+            .setNegativeButton(R.string.update_later, null)
             .setOnDismissListener { prompt = null }
         if (release.link == page) {
-            builder.setPositiveButton("View release") { _, _ -> openGitHub(page) }
+            builder.setPositiveButton(R.string.update_view) { _, _ -> openGitHub(page) }
         } else {
-            builder.setPositiveButton("Download APK") { _, _ -> openGitHub(release.link) }
-            builder.setNeutralButton("View release") { _, _ -> openGitHub(page) }
+            builder.setPositiveButton(R.string.update_download) { _, _ -> openGitHub(release.link) }
+            builder.setNeutralButton(R.string.update_view) { _, _ -> openGitHub(page) }
         }
         prompt = builder.show()
     }
@@ -136,11 +136,11 @@ internal class ReleaseCheck(private val activity: Activity) {
         try {
             activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
         } catch (_: ActivityNotFoundException) {
-            toast("No browser available to open GitHub")
+            toast(R.string.no_browser)
         }
     }
 
-    private fun toast(message: String) = Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+    private fun toast(message: Int) = Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
 
     fun stop() {
         foreground = false

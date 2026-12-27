@@ -90,6 +90,8 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
                 .build();
     }
 
+    void loadForTheRoad() { loadControl.loadForTheRoad(); }
+
     void setBufferAhead(BufferAhead ahead, AheadNetwork network) {
         loadControl.setTarget(ahead.targetMs, network == AheadNetwork.ANY);
     }

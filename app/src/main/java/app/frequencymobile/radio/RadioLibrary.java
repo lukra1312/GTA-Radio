@@ -59,7 +59,7 @@ final class RadioLibrary {
         if (CURRENT.equals(id)) return carousel(favourites);
         if (GAMES.equals(id)) {
             List<MediaItem> games = new ArrayList<>();
-            for (Catalog.Game game : catalog.availableGames()) {
+            for (Catalog.Game game : catalog.selectableGames()) {
                 if (!catalog.availableStations(game.stations).isEmpty()) games.add(item(GAME_PREFIX + game.id));
             }
             return games;
@@ -88,12 +88,14 @@ final class RadioLibrary {
         int columns = CarCarousel.selected(preferences).columns;
         List<Catalog.Station> turned = CarCarousel.turn(stations, stations.indexOf(playing), columns);
         int centre = turned.indexOf(playing);
+        int rows = (turned.size() + columns - 1) / columns;
         List<MediaItem> items = new ArrayList<>(turned.size());
         for (int i = 0; i < turned.size(); i++) {
             Catalog.Station station = turned.get(i);
             MediaItem item = stationItem(station, fromFavourites, fromFavourites);
             items.add(centre < 0 ? item : item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon()
-                    .setArtworkUri(RadioArtworkProvider.carouselUri(context, station, Math.abs(i - centre)))
+                    .setArtworkUri(RadioArtworkProvider.carouselUri(context, station,
+                            new CarCarousel.Place(i, columns, rows, Math.min(2, Math.abs(i - centre)), fromFavourites)))
                     .build()).build());
         }
         return items;

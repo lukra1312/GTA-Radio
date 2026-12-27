@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">GTA Radio</string>
+    <string name="app_name" translatable="false">GTA Radio</string>
     <color name="launcher_background">#00606b</color>
 </resources>

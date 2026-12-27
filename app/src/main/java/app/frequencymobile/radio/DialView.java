@@ -18,6 +18,8 @@ final class DialView extends View {
         void tune(Catalog.Station station, boolean fromFavourites);
         void togglePlayback();
         void chooseRecording(Catalog.Station station);
+        /** The game logo or heart at the top was tapped. */
+        void chooseGame();
         /** Audio that can be played without a connection. */
         long bufferedMs();
         void onCentred(Catalog.Station station);
@@ -77,6 +79,10 @@ final class DialView extends View {
             }
 
             @Override public boolean onSingleTapUp(MotionEvent event) {
+                if (renderer != null && renderer.onBadge(event.getX(), event.getY())) {
+                    host.chooseGame();
+                    return true;
+                }
                 int index = stationAt(event);
                 if (index < 0) return true;
                 if (index == selection.motion.index()) {
@@ -150,6 +156,17 @@ final class DialView extends View {
         report();
         return true;
     }
+
+    /** Opens a game or, with null, the favourites. Keeps playing until the dial has settled. */
+    void openDial(Catalog.Game game) {
+        if (selection == null || !selection.openDial(game, playing)) return;
+        beginTuning();
+        schedulePrepare();
+        report();
+        invalidate();
+    }
+
+    boolean favourites() { return selection != null && selection.favourites(); }
 
     private void beginTuning() {
         userTuning = true;

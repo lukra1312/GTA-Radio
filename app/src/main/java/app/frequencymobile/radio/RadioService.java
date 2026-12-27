@@ -67,6 +67,9 @@ public final class RadioService extends MediaLibraryService {
     static final String FAVOURITES_KEY = "favourites";
     static final String FAVOURITES_PLAYBACK = "favourites_playback";
     static final SessionCommand STEP_STATION = new SessionCommand("radio.step_station", Bundle.EMPTY);
+    static final SessionCommand LOAD_AHEAD = new SessionCommand("radio.load_ahead", Bundle.EMPTY);
+    /** Session extra: the station being loaded for the road. */
+    static final String LOAD_AHEAD_STATION = "load_ahead_station";
     static final SessionCommand PLAYBACK_DETAILS = new SessionCommand("radio.playback_details", Bundle.EMPTY);
     static final String PLAYBACK_REPORT = "playback_report";
     static final SessionCommand SHUFFLE = new SessionCommand("radio.shuffle_station", Bundle.EMPTY);
@@ -243,6 +246,7 @@ public final class RadioService extends MediaLibraryService {
     private final Set<MediaSession.ControllerInfo> carControllers = new HashSet<>();
     private final Map<String, List<String>> browseSizes = new HashMap<>();
     private final Map<Catalog.Game, Catalog.Station> lastStations = new HashMap<>();
+    private String loadAheadStation;
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener = (prefs, key) -> {
         if (StationExclusions.KEY.equals(key)) {
             shuffleQueue.clear();
@@ -283,6 +287,9 @@ public final class RadioService extends MediaLibraryService {
             adjacentAudio.setSpeculationEnabled(dataProfile() != PreloadPolicy.Profile.LOW);
             lastPreloadMode = null;
             updatePreloads();
+        } else if (GameVisibility.KEY.equals(key)) {
+            notifyBrowseSize(RadioLibrary.GAMES);
+            shuffleQueue.clear();
         } else if (CarCarousel.KEY.equals(key)) {
             notifyBrowseSize(RadioLibrary.CURRENT);
         } else if (BufferAhead.KEY.equals(key) || AheadNetwork.KEY.equals(key)) {
@@ -746,6 +753,9 @@ public final class RadioService extends MediaLibraryService {
         lastTuneAt = SystemClock.elapsedRealtime();
         restoreSelection = false;
         pausedStation = null;
+        boolean wasLoading = loadAheadStation != null;
+        loadAheadStation = null;
+        if (wasLoading) publishState();
         boolean exact = resumePosition != C.TIME_UNSET;
         long position = exact ? RecordingPosition.forSwitch(resumePosition, source.durationMs())
                 : Math.floorMod(System.currentTimeMillis(), source.durationMs());
@@ -869,6 +879,7 @@ public final class RadioService extends MediaLibraryService {
         int origin = station == null ? -1 : catalog.games.indexOf(station.game);
         for (int offset = 1; offset < games; offset++) {
             Catalog.Game game = catalog.games.get(Math.floorMod(origin + offset, games));
+            if (catalog.gameHidden(game)) continue;
             Catalog.Station next = lastStations.get(game);
             if (!eligibleForNavigation(next)) {
                 next = game.stations.stream().filter(this::eligibleForNavigation).findFirst().orElse(null);
@@ -1073,8 +1084,15 @@ public final class RadioService extends MediaLibraryService {
         if (status == TUNE_EXHAUSTED) saveFailure("Playback failed · tap play to retry");
         tuneStatus = status;
         tuneTarget = target;
+        publishState();
+    }
+
+    private void publishState() {
+        if (session == null) return;
+        TuneTarget target = tuneTarget;
         Bundle extras = new Bundle();
-        extras.putInt(TUNE_STATUS, status);
+        extras.putInt(TUNE_STATUS, tuneStatus);
+        if (loadAheadStation != null) extras.putString(LOAD_AHEAD_STATION, loadAheadStation);
         if (target != null) {
             extras.putString(TUNE_TARGET, target.stationId);
             extras.putInt(STEP_DIRECTION, target.direction);
@@ -1220,7 +1238,7 @@ public final class RadioService extends MediaLibraryService {
             boolean car = session.isAutoCompanionController(controller) && controller.isTrusted();
             if (getPackageName().equals(controller.getPackageName())) {
                 commands.add(new SessionCommand(TUNE, Bundle.EMPTY)).add(STEP_STATION).add(SHUFFLE);
-                commands.add(PLAYBACK_DETAILS).add(PLAY_RECORDING);
+                commands.add(PLAYBACK_DETAILS).add(PLAY_RECORDING).add(LOAD_AHEAD);
             } else if (!controller.isTrusted()) {
                 return MediaSession.ConnectionResult.reject();
             }
@@ -1369,6 +1387,15 @@ public final class RadioService extends MediaLibraryService {
                     boolean fromFavourites = arguments.getBoolean(FAVOURITES_PLAYBACK) && favourites().contains(station.id);
                     tuneSelection(station, fromFavourites);
                 }
+            } else if (appController && LOAD_AHEAD.equals(command)) {
+                Catalog.Station station = catalog.station(arguments.getString(STATION_ID, ""));
+                if (!catalog.available(station)) return Futures.immediateFuture(new SessionResult(SessionError.ERROR_BAD_VALUE));
+                if (station != current() || engine.getPlaybackState() == Player.STATE_IDLE) {
+                    tuneSelection(station, arguments.getBoolean(FAVOURITES_PLAYBACK) && favourites().contains(station.id));
+                }
+                adjacentAudio.loadForTheRoad();
+                loadAheadStation = station.id;
+                publishState();
             } else if (appController && STEP_STATION.equals(command)) {
                 int direction = arguments.getInt(STEP_DIRECTION);
                 if (direction != 1 && direction != -1) {

@@ -14,7 +14,7 @@ final class AheadLoadControl extends DefaultLoadControl {
     private static final long NETWORK_CHECK_MS = 2_000;
     private volatile long targetMs;
     private volatile long tunedAt = SystemClock.elapsedRealtime();
-    private volatile boolean anyNetwork;
+    private volatile boolean anyNetwork, forTheRoad;
     private final BooleanSupplier metered;
     private boolean loadingAhead, networkMetered = true;
     private long networkCheckedAt = Long.MIN_VALUE / 2;
@@ -30,7 +30,13 @@ final class AheadLoadControl extends DefaultLoadControl {
         this.anyNetwork = anyNetwork;
     }
 
-    void stationChanged() { tunedAt = SystemClock.elapsedRealtime(); }
+    void stationChanged() {
+        tunedAt = SystemClock.elapsedRealtime();
+        forTheRoad = false;
+    }
+
+    /** Loads as much of the current station as allowed, right away and whatever the setting says. */
+    void loadForTheRoad() { forTheRoad = true; }
 
     // Called on the playback thread.
     @Override public boolean shouldContinueLoading(LoadControl.Parameters parameters) {
@@ -41,8 +47,10 @@ final class AheadLoadControl extends DefaultLoadControl {
             networkMetered = metered.getAsBoolean();
         }
         // On mobile data, play what is loaded and then fall back to the short regular buffer.
-        loadingAhead = (anyNetwork || !networkMetered) && BufferAhead.load(loadingAhead, parameters.bufferedDurationUs / 1_000, targetMs,
-                now - tunedAt, getAllocator().getTotalBytesAllocated());
+        boolean road = forTheRoad;
+        loadingAhead = (anyNetwork || !networkMetered) && BufferAhead.load(loadingAhead,
+                parameters.bufferedDurationUs / 1_000, road ? BufferAhead.SIXTY.targetMs : targetMs,
+                road ? BufferAhead.SETTLE_MS : now - tunedAt, getAllocator().getTotalBytesAllocated());
         return regular || loadingAhead;
     }
 }

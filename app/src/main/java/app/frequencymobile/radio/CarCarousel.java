@@ -15,6 +15,28 @@ enum CarCarousel {
     SIX(6, R.string.car_columns_six),
     SEVEN(7, R.string.car_columns_seven);
 
+    /** Where a tile sits in the grid. {@code distance} counts the steps from the playing station. */
+    record Place(int slot, int columns, int rows, int distance, boolean favourites) {
+        String path() {
+            return "carousel-" + slot + "-" + columns + "-" + rows + "-" + distance + (favourites ? "-f" : "");
+        }
+
+        /** @return null if this is not the path of a carousel tile */
+        static Place parse(String path) {
+            String[] parts = path.split("-");
+            if (parts.length < 5 || !"carousel".equals(parts[0])) return null;
+            try {
+                Place place = new Place(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
+                        Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), parts.length > 5);
+                boolean valid = place.columns > 0 && place.columns <= 12 && place.rows > 0 && place.rows <= 60
+                        && place.slot >= 0 && place.slot < place.columns * place.rows && place.distance >= 0;
+                return valid ? place : null;
+            } catch (NumberFormatException error) {
+                return null;
+            }
+        }
+    }
+
     static final String KEY = "car_carousel_columns";
     final int columns;
     final int label;

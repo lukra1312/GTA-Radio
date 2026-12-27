@@ -6,9 +6,6 @@ import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
@@ -23,11 +20,12 @@ public final class RadioArtworkProvider extends ContentProvider {
     private static final int TILE_SIZE = 384;
     private static final int DIAL_SIZE = 640;
     /** Raise when the drawing changes, so that cars fetch the new artwork. */
-    private static final String STYLE = "2";
-    private record Tile(String asset, int background, Catalog.Station dial, String kind) {}
+    private static final String STYLE = "3";
+    private record Tile(Catalog.Station station, Catalog.Game game, String kind) {}
 
     static Uri gameUri(Context context, Catalog.Game game) {
-        return uri(context).appendPath("games").appendPath(game.id).build();
+        return uri(context).appendPath("games").appendPath(game.id)
+                .appendQueryParameter("v", STYLE).build();
     }
 
     static Uri stationUri(Context context, Catalog.Station station) {
@@ -40,9 +38,8 @@ public final class RadioArtworkProvider extends ContentProvider {
                 .appendQueryParameter("v", STYLE).build();
     }
 
-    /** @param distance steps from the playing station in the car carousel */
-    static Uri carouselUri(Context context, Catalog.Station station, int distance) {
-        return uri(context).appendPath("carousel" + Math.min(2, distance)).appendPath(station.id)
+    static Uri carouselUri(Context context, Catalog.Station station, CarCarousel.Place place) {
+        return uri(context).appendPath(place.path()).appendPath(station.id)
                 .appendQueryParameter("v", STYLE).build();
     }
 
@@ -80,50 +77,37 @@ public final class RadioArtworkProvider extends ContentProvider {
         List<String> parts = uri.getPathSegments();
         if (parts.size() != 2) return null;
         Catalog catalog = Catalog.get(getContext());
-        if ("stations".equals(parts.get(0))) {
-            Catalog.Station station = catalog.station(parts.get(1));
-            return station == null ? null : new Tile(station.logo(), station.darkLogo ? 0xffc5cddb : 0xff1b2434, null, null);
-        }
         String kind = parts.get(0);
-        if (kind.startsWith("carousel") || "tiles".equals(kind) || "dial".equals(kind) || "favourites".equals(kind)) {
-            Catalog.Station station = catalog.station(parts.get(1));
-            return station == null ? null : new Tile(station.logo(), 0, station, kind);
-        }
-        if ("games".equals(parts.get(0))) {
+        if ("games".equals(kind)) {
             for (Catalog.Game game : catalog.games) {
-                if (game.id.equals(parts.get(1))) return new Tile(game.art("badge"), 0xff1b2434, null, null);
+                if (game.id.equals(parts.get(1))) return new Tile(null, game, kind);
             }
+            return null;
         }
-        return null;
+        boolean known = "stations".equals(kind) || "tiles".equals(kind) || "dial".equals(kind)
+                || "favourites".equals(kind) || CarCarousel.Place.parse(kind) != null;
+        Catalog.Station station = known ? catalog.station(parts.get(1)) : null;
+        return station == null ? null : new Tile(station, station.game, kind);
+    }
+
+    private Bitmap paint(Tile tile) {
+        Context context = getContext();
+        CarCarousel.Place place = CarCarousel.Place.parse(tile.kind());
+        if (place != null) return CarDial.carouselTile(context, tile.station(), place, TILE_SIZE);
+        return switch (tile.kind()) {
+            case "games" -> CarDial.gameTile(context, tile.game(), TILE_SIZE);
+            case "dial" -> CarDial.artwork(context, tile.station(), false, DIAL_SIZE);
+            case "favourites" -> CarDial.artwork(context, tile.station(), true, DIAL_SIZE);
+            default -> CarDial.tile(context, tile.station(), TILE_SIZE);
+        };
     }
 
     private void writeTile(ParcelFileDescriptor descriptor, Tile tile) {
-        // Media hosts can stretch rectangular source images to a square. Letterbox them here.
+        // Media hosts can stretch rectangular source images to a square, so all of these are square.
         try (var output = new ParcelFileDescriptor.AutoCloseOutputStream(descriptor)) {
-            if (tile.dial() != null) {
-                Bitmap image = tile.kind().startsWith("carousel") ? CarDial.carouselTile(getContext(), tile.dial(),
-                        tile.kind().endsWith("0") ? 0 : tile.kind().endsWith("1") ? 1 : 2, TILE_SIZE)
-                        : "tiles".equals(tile.kind()) ? CarDial.tile(getContext(), tile.dial(), TILE_SIZE)
-                        : CarDial.artwork(getContext(), tile.dial(), "favourites".equals(tile.kind()), DIAL_SIZE);
-                image.compress(Bitmap.CompressFormat.JPEG, 92, output);
-                image.recycle();
-                return;
-            }
-            Bitmap logo = Artwork.logo(getContext(), tile.asset());
-            if (logo == null) return;
-            Bitmap image = Bitmap.createBitmap(TILE_SIZE, TILE_SIZE, Bitmap.Config.ARGB_8888);
-            try {
-                Canvas canvas = new Canvas(image);
-                canvas.drawColor(tile.background());
-                float scale = TILE_SIZE * .82f / Math.max(logo.getWidth(), logo.getHeight());
-                float width = logo.getWidth() * scale, height = logo.getHeight() * scale;
-                float x = (TILE_SIZE - width) / 2, y = (TILE_SIZE - height) / 2;
-                canvas.drawBitmap(logo, null, new RectF(x, y, x + width, y + height),
-                        new Paint(Paint.FILTER_BITMAP_FLAG));
-                image.compress(Bitmap.CompressFormat.JPEG, 94, output);
-            } finally {
-                image.recycle();
-            }
+            Bitmap image = paint(tile);
+            image.compress(Bitmap.CompressFormat.JPEG, 92, output);
+            image.recycle();
         } catch (IOException error) {
             Log.d("RadioArtwork", "Artwork stream ended", error);
         }

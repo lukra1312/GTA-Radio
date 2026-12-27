@@ -51,6 +51,11 @@ final class Catalog {
         String logo() {
             return "art/stations/" + id + ".webp";
         }
+
+        /** Logo for any background, made by tools/dial_logos.py. */
+        String dialLogo() {
+            return "art/dial/" + id + ".webp";
+        }
     }
 
     private static Catalog instance;
@@ -143,6 +148,18 @@ final class Catalog {
                 .anyMatch(station -> available.contains(station.id))).collect(java.util.stream.Collectors.toList());
     }
 
+    boolean gameHidden(Game game) {
+        return GameVisibility.hidden(preferences).contains(game.id);
+    }
+
+    /** Games to choose from. All of them if only hidden ones have stations. */
+    List<Game> selectableGames() {
+        List<Game> available = availableGames();
+        List<Game> shown = new ArrayList<>(available);
+        shown.removeIf(this::gameHidden);
+        return shown.isEmpty() ? available : shown;
+    }
+
     Station adjacent(Station current, int direction) {
         return adjacent(current, direction, this::available);
     }
@@ -156,6 +173,7 @@ final class Catalog {
     Station randomStation(Random random, List<Station> excluded, Predicate<Station> eligible) {
         List<List<Station>> candidates = new ArrayList<>();
         for (Game game : games) {
+            if (gameHidden(game)) continue;
             List<Station> choices = new ArrayList<>();
             for (Station station : game.stations) {
                 if (!excluded.contains(station) && eligible.test(station)) {

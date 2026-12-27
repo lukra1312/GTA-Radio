@@ -43,6 +43,12 @@ If the icon is missing, open **Android Auto → Customize launcher** on your pho
 
 ### GTA Dial on the phone
 
+The app opens with the game selection. Tap a game to open its dial, and tap the game logo above the dial to come back. Hold a game to list its stations or to hide it. **Settings → Games to show** brings hidden games back; their favourites are kept in the meantime.
+
+**Load for the road** loads up to 60 minutes of the current station into memory, over Wi-Fi unless you allow mobile data. It is gone once you change the station or close the app.
+
+The app follows the system language: English, German, French, Spanish, Italian, Dutch and Polish.
+
 - Swipe left or right to change station, or tap a neighbour. Swipe up or down to change game.
 - **Favourites** from all games share a dial of their own, next to the games. Hold the heart button to open it.
 - Tap the station in the middle to pause or play. Hold it to choose another recording.

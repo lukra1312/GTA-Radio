@@ -4,11 +4,11 @@ internal data class ScanAdviceContext<N : Any>(
     val network: N, val vpn: Boolean, val wifi: Boolean, val privateDns: Boolean
 )
 
-internal enum class ScanAdvice(val message: String) {
-    VPN("Try switching off custom DNS in your VPN settings, or briefly disconnect the VPN and let the scan retry."),
-    PRIVATE_DNS("Try switching Private DNS to Automatic temporarily, then let the scan retry."),
-    WIFI("Try another Wi-Fi network or mobile data, then let the scan retry."),
-    RATE_LIMIT("YouTube is limiting requests. Scanning will retry automatically while the app is in use.")
+internal enum class ScanAdvice(val message: Int) {
+    VPN(R.string.advice_vpn),
+    PRIVATE_DNS(R.string.advice_dns),
+    WIFI(R.string.advice_wifi),
+    RATE_LIMIT(R.string.advice_rate_limit)
 }
 
 internal fun scanFailureAdvice(reason: String, vpn: Boolean, wifi: Boolean, privateDns: Boolean): ScanAdvice? {
