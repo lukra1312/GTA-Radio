@@ -50,9 +50,10 @@ final class CarDialRenderer {
      * @param stable part of the surface that the host never covers
      * @param pixelFont bundled LCD font
      * @param square draws a compact dial without text, for media artwork
+     * @param tile share of the picture filled by a single station, or 0 for a dial
      */
     CarDialRenderer(CarDialTheme theme, List<Item> items, Bitmap scene, Bitmap badge, Typeface pixelFont,
-                    int width, int height, Rect stable, boolean square) {
+                    int width, int height, Rect stable, boolean square, float tile) {
         this.theme = theme;
         this.items = items;
         this.badge = badge;
@@ -69,8 +70,7 @@ final class CarDialRenderer {
         unit = portrait ? Math.min(area.width() * .8f, area.height() * .6f) : area.height();
         ringHeight = portrait ? Math.min(area.height() * .74f, area.width() * 1.4f) : area.height();
         centreY = area.top + area.height() * (portrait ? wheel ? .57f : .49f : square || wheel ? .5f : .45f);
-        boolean tile = square && items.size() == 1;
-        cardSize = tile ? area.width() * .8f : square ? area.width() * (wheel ? .42f : .47f)
+        cardSize = tile > 0 ? area.width() * tile : square ? area.width() * (wheel ? .42f : .47f)
                 : portrait ? Math.min(area.width() * (wheel ? .4f : .56f), area.height() * .42f)
                 : Math.min(area.height() * (wheel ? .36f : .56f), area.width() * (wheel ? .3f : .36f));
         ringX = wheel ? new float[Math.max(1, items.size())] : null;

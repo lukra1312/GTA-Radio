@@ -1,6 +1,7 @@
 package app.frequencymobile.radio;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import androidx.annotation.OptIn;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
@@ -55,7 +56,7 @@ final class RadioLibrary {
 
     List<MediaItem> children(String id, Set<String> favourites) {
         if (ROOT.equals(id)) return ImmutableList.of(item(CURRENT), item(GAMES), item(FAVOURITES));
-        if (CURRENT.equals(id)) return stationItems(catalog.availableStations(currentGame().stations), false);
+        if (CURRENT.equals(id)) return carousel(favourites);
         if (GAMES.equals(id)) {
             List<MediaItem> games = new ArrayList<>();
             for (Catalog.Game game : catalog.availableGames()) {
@@ -74,10 +75,28 @@ final class RadioLibrary {
         return game == null ? null : stationItems(catalog.availableStations(game.stations), false);
     }
 
-    private Catalog.Game currentGame() {
-        Catalog.Station station = catalog.preferredStation(context.getSharedPreferences(RadioService.PREFS,
-                Context.MODE_PRIVATE).getString(RadioService.STATION_ID, Catalog.DEFAULT_STATION));
-        return (station != null ? station : catalog.station(Catalog.DEFAULT_STATION)).game;
+    /** Stations around the playing one, in the order of the Next and Previous buttons. */
+    private List<MediaItem> carousel(Set<String> favourites) {
+        SharedPreferences preferences = context.getSharedPreferences(RadioService.PREFS, Context.MODE_PRIVATE);
+        Catalog.Station playing = catalog.preferredStation(
+                preferences.getString(RadioService.STATION_ID, Catalog.DEFAULT_STATION));
+        if (playing == null) playing = catalog.station(Catalog.DEFAULT_STATION);
+        List<Catalog.Station> saved = catalog.availableStations(catalog.favouriteStations(favourites));
+        boolean fromFavourites = preferences.getBoolean(RadioService.FAVOURITES_PLAYBACK, false)
+                && saved.contains(playing);
+        List<Catalog.Station> stations = fromFavourites ? saved : catalog.availableStations(playing.game.stations);
+        int columns = CarCarousel.selected(preferences).columns;
+        List<Catalog.Station> turned = CarCarousel.turn(stations, stations.indexOf(playing), columns);
+        int centre = turned.indexOf(playing);
+        List<MediaItem> items = new ArrayList<>(turned.size());
+        for (int i = 0; i < turned.size(); i++) {
+            Catalog.Station station = turned.get(i);
+            MediaItem item = stationItem(station, fromFavourites, fromFavourites);
+            items.add(centre < 0 ? item : item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon()
+                    .setArtworkUri(RadioArtworkProvider.carouselUri(context, station, Math.abs(i - centre)))
+                    .build()).build());
+        }
+        return items;
     }
 
     List<MediaItem> search(String query) {

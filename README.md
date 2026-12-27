@@ -39,7 +39,7 @@ If the icon is missing, open **Android Auto → Customize launcher** on your pho
 
 ### In the car
 
-**GTA Radio** opens with the stations of the current game as large tiles, drawn in that game's style. The other tabs hold all games and your favourites. A button in the player switches to the next game.
+**GTA Radio** opens with a carousel of tiles in the style of the current game: the playing station is the large one in the middle of the first row, and tapping another turns the carousel to it. Set the number of tiles per row in the phone settings so that it lines up with your display. The other tabs hold all games and your favourites. A button in the player switches to the next game.
 
 ### GTA Dial on the phone
 

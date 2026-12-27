@@ -23,14 +23,20 @@ final class CarDial {
     /** @param game null for the favourites, which come from several games */
     static CarDialRenderer renderer(Context context, Catalog.Game game, List<Catalog.Station> stations,
                                     int width, int height, Rect stable, boolean square) {
+        return renderer(context, game, stations, width, height, stable, square, 0,
+                game == null ? null : scene(context, game));
+    }
+
+    private static CarDialRenderer renderer(Context context, Catalog.Game game, List<Catalog.Station> stations,
+                                            int width, int height, Rect stable, boolean square, float tile, Bitmap scene) {
         List<CarDialRenderer.Item> items = new ArrayList<>(stations.size());
         for (Catalog.Station station : stations) {
             items.add(new CarDialRenderer.Item(station.name, game == null ? station.game.name : null,
                     Artwork.logo(context, station.logo()), station.darkLogo));
         }
         return new CarDialRenderer(game == null ? CarDialTheme.FAVOURITES : CarDialTheme.of(game.id), items,
-                game == null ? null : scene(context, game),
-                game == null ? null : Artwork.logo(context, game.art("badge")), pixelFont(context), width, height, stable, square);
+                scene, game == null ? null : Artwork.logo(context, game.art("badge")), pixelFont(context),
+                width, height, stable, square, tile);
     }
 
     /** Adds the minutes loaded ahead to a status line. */
@@ -55,8 +61,28 @@ final class CarDial {
 
     /** A single station in its game's style, for grids in media apps. */
     static Bitmap tile(Context context, Catalog.Station station, int size) {
+        return tile(context, station, size, .8f, true, 0);
+    }
+
+    /**
+     * A tile of the car carousel. All tiles have the same size there, so depth is painted into them.
+     * @param distance steps from the playing station
+     */
+    static Bitmap carouselTile(Context context, Catalog.Station station, int distance, int size) {
+        return switch (distance) {
+            case 0 -> tile(context, station, size, .88f, true, 0);
+            case 1 -> tile(context, station, size, .68f, false, .22f);
+            default -> tile(context, station, size, .52f, false, .45f);
+        };
+    }
+
+    private static Bitmap tile(Context context, Catalog.Station station, int size, float share,
+                               boolean withScene, float shade) {
         Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        renderer(context, station.game, List.of(station), size, size, null, true).draw(new Canvas(image), 0, 0, null);
+        Canvas canvas = new Canvas(image);
+        renderer(context, station.game, List.of(station), size, size, null, true, share,
+                withScene ? scene(context, station.game) : null).draw(canvas, 0, 0, null);
+        canvas.drawColor(Math.round(shade * 255) << 24);
         return image;
     }
 

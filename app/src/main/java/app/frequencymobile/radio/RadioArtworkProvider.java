@@ -40,6 +40,12 @@ public final class RadioArtworkProvider extends ContentProvider {
                 .appendQueryParameter("v", STYLE).build();
     }
 
+    /** @param distance steps from the playing station in the car carousel */
+    static Uri carouselUri(Context context, Catalog.Station station, int distance) {
+        return uri(context).appendPath("carousel" + Math.min(2, distance)).appendPath(station.id)
+                .appendQueryParameter("v", STYLE).build();
+    }
+
     /** The station in the middle of its game's dial, with its neighbours beside it. */
     static Uri dialUri(Context context, Catalog.Station station) {
         return uri(context).appendPath("dial").appendPath(station.id)
@@ -79,7 +85,7 @@ public final class RadioArtworkProvider extends ContentProvider {
             return station == null ? null : new Tile(station.logo(), station.darkLogo ? 0xffc5cddb : 0xff1b2434, null, null);
         }
         String kind = parts.get(0);
-        if ("tiles".equals(kind) || "dial".equals(kind) || "favourites".equals(kind)) {
+        if (kind.startsWith("carousel") || "tiles".equals(kind) || "dial".equals(kind) || "favourites".equals(kind)) {
             Catalog.Station station = catalog.station(parts.get(1));
             return station == null ? null : new Tile(station.logo(), 0, station, kind);
         }
@@ -95,7 +101,9 @@ public final class RadioArtworkProvider extends ContentProvider {
         // Media hosts can stretch rectangular source images to a square. Letterbox them here.
         try (var output = new ParcelFileDescriptor.AutoCloseOutputStream(descriptor)) {
             if (tile.dial() != null) {
-                Bitmap image = "tiles".equals(tile.kind()) ? CarDial.tile(getContext(), tile.dial(), TILE_SIZE)
+                Bitmap image = tile.kind().startsWith("carousel") ? CarDial.carouselTile(getContext(), tile.dial(),
+                        tile.kind().endsWith("0") ? 0 : tile.kind().endsWith("1") ? 1 : 2, TILE_SIZE)
+                        : "tiles".equals(tile.kind()) ? CarDial.tile(getContext(), tile.dial(), TILE_SIZE)
                         : CarDial.artwork(getContext(), tile.dial(), "favourites".equals(tile.kind()), DIAL_SIZE);
                 image.compress(Bitmap.CompressFormat.JPEG, 92, output);
                 image.recycle();

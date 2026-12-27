@@ -479,6 +479,8 @@ public final class MainActivity extends Activity {
                 TuningEffect.selected(preferences), effect -> effect.label, effect -> effect.save(preferences));
         addSettingsSummary(controls, R.string.shuffle_heading, shuffleScope().label,
                 value -> showShuffleChoices()).setId(settingsShuffleValueId);
+        addPlaybackSetting(controls, R.string.car_columns_heading, CarCarousel.values(),
+                CarCarousel.selected(preferences), option -> option.label, option -> option.save(preferences));
         addPlaybackSetting(controls, R.string.buffer_heading, BufferAhead.values(),
                 BufferAhead.selected(preferences), ahead -> ahead.label, ahead -> ahead.save(preferences));
         addPlaybackSetting(controls, R.string.ahead_network_heading, AheadNetwork.values(),

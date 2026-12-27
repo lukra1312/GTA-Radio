@@ -270,6 +270,7 @@ public final class RadioService extends MediaLibraryService {
                 refreshAudioBuffers();
             }
         } else if (FAVOURITES_KEY.equals(key)) {
+            notifyBrowseSize(RadioLibrary.CURRENT);
             notifyBrowseSize(RadioLibrary.FAVOURITES);
             catalog.discovery.updatePriority(preferences.getString("game", Catalog.DEFAULT_GAME), favourites());
             updateCarButtons();
@@ -282,6 +283,8 @@ public final class RadioService extends MediaLibraryService {
             adjacentAudio.setSpeculationEnabled(dataProfile() != PreloadPolicy.Profile.LOW);
             lastPreloadMode = null;
             updatePreloads();
+        } else if (CarCarousel.KEY.equals(key)) {
+            notifyBrowseSize(RadioLibrary.CURRENT);
         } else if (BufferAhead.KEY.equals(key) || AheadNetwork.KEY.equals(key)) {
             adjacentAudio.setBufferAhead(BufferAhead.selected(prefs), AheadNetwork.selected(prefs));
         } else if (TuningEffect.KEY.equals(key) && TuningEffect.selected(prefs) == TuningEffect.OFF) {
@@ -577,6 +580,7 @@ public final class RadioService extends MediaLibraryService {
         if (favouritesPlayback() == active) return;
         preferences.edit().putBoolean(FAVOURITES_PLAYBACK, active).apply();
         if (engine.isPlaying()) updatePreloads();
+        if (session != null) notifyBrowseSize(RadioLibrary.CURRENT);
     }
 
     private boolean eligibleForNavigation(Catalog.Station station) {
