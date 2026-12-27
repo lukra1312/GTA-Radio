@@ -52,8 +52,8 @@ final class Artwork {
         return view;
     }
 
-    static ImageView frostedCover(Context context, Catalog.Game game) {
-        String scene = switch (game.id) {
+    static String coverScene(Catalog.Game game) {
+        return switch (game.id) {
             case "gta1" -> "05";
             case "london" -> "03";
             case "gta2" -> "02";
@@ -68,6 +68,10 @@ final class Artwork {
             case "vi" -> "12";
             default -> game.artwork.isEmpty() ? "logo" : game.artwork.get(0);
         };
+    }
+
+    static ImageView frostedCover(Context context, Catalog.Game game) {
+        String scene = coverScene(game);
         String path = game.art(scene + "-glow");
         ImageView view = new ImageView(context);
         view.setScaleType(ImageView.ScaleType.CENTER_CROP);

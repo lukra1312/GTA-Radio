@@ -1,0 +1,43 @@
+package app.frequencymobile.radio;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Builds dials from the bundled artwork. */
+final class CarDial {
+    private static Typeface pixelFont;
+
+    private CarDial() {}
+
+    static CarDialRenderer renderer(Context context, Catalog.Game game, List<Catalog.Station> stations,
+                                    int width, int height, Rect stable, boolean square) {
+        List<CarDialRenderer.Item> items = new ArrayList<>(stations.size());
+        for (Catalog.Station station : stations) {
+            items.add(new CarDialRenderer.Item(station.name, Artwork.logo(context, station.logo()), station.darkLogo));
+        }
+        return new CarDialRenderer(CarDialTheme.of(game.id), items,
+                Artwork.bitmap(context, game.art(Artwork.coverScene(game))),
+                Artwork.logo(context, game.art("badge")), pixelFont(context), width, height, stable, square);
+    }
+
+    static Bitmap artwork(Context context, Catalog.Station station, int size) {
+        List<Catalog.Station> stations = Catalog.get(context).availableStations(station.game.stations);
+        if (!stations.contains(station)) stations = List.of(station);
+        Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        renderer(context, station.game, stations, size, size, null, true)
+                .draw(new Canvas(image), stations.indexOf(station), 0, null);
+        return image;
+    }
+
+    private static synchronized Typeface pixelFont(Context context) {
+        if (pixelFont == null) {
+            pixelFont = Typeface.createFromAsset(context.getAssets(), "font/DotGothic16-Regular.ttf");
+        }
+        return pixelFont;
+    }
+}

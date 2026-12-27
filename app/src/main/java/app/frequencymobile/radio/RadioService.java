@@ -623,11 +623,14 @@ public final class RadioService extends MediaLibraryService {
     }
 
     private MediaItem makeItem(Catalog.Station station, Uri uri) {
+        // The dial shows the stations of one game, so favourites keep their plain logos.
+        boolean dial = !carControllers.isEmpty() && !favouritesPlayback();
         MediaMetadata metadata = new MediaMetadata.Builder()
                 .setTitle(station.name)
                 .setArtist(station.game.name)
                 .setAlbumTitle(station.game.name)
-                .setArtworkUri(RadioArtworkProvider.stationUri(this, station))
+                .setArtworkUri(dial ? RadioArtworkProvider.dialUri(this, station)
+                        : RadioArtworkProvider.stationUri(this, station))
                 .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
                 .build();
         return new MediaItem.Builder()

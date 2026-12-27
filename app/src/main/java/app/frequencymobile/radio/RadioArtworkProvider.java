@@ -20,7 +20,8 @@ import java.util.List;
 /** Serves bundled radio artwork to media hosts. */
 public final class RadioArtworkProvider extends ContentProvider {
     private static final int TILE_SIZE = 384;
-    private record Tile(String asset, int background) {}
+    private static final int DIAL_SIZE = 640;
+    private record Tile(String asset, int background, Catalog.Station dial) {}
 
     static Uri gameUri(Context context, Catalog.Game game) {
         return uri(context).appendPath("games").appendPath(game.id).build();
@@ -28,6 +29,11 @@ public final class RadioArtworkProvider extends ContentProvider {
 
     static Uri stationUri(Context context, Catalog.Station station) {
         return uri(context).appendPath("stations").appendPath(station.id).build();
+    }
+
+    /** The station in the middle of its game's dial, with its neighbours beside it. */
+    static Uri dialUri(Context context, Catalog.Station station) {
+        return uri(context).appendPath("dial").appendPath(station.id).build();
     }
 
     private static Uri.Builder uri(Context context) {
@@ -54,11 +60,15 @@ public final class RadioArtworkProvider extends ContentProvider {
         Catalog catalog = Catalog.get(getContext());
         if ("stations".equals(parts.get(0))) {
             Catalog.Station station = catalog.station(parts.get(1));
-            return station == null ? null : new Tile(station.logo(), station.darkLogo ? 0xffc5cddb : 0xff1b2434);
+            return station == null ? null : new Tile(station.logo(), station.darkLogo ? 0xffc5cddb : 0xff1b2434, null);
+        }
+        if ("dial".equals(parts.get(0))) {
+            Catalog.Station station = catalog.station(parts.get(1));
+            return station == null ? null : new Tile(station.logo(), 0, station);
         }
         if ("games".equals(parts.get(0))) {
             for (Catalog.Game game : catalog.games) {
-                if (game.id.equals(parts.get(1))) return new Tile(game.art("badge"), 0xff1b2434);
+                if (game.id.equals(parts.get(1))) return new Tile(game.art("badge"), 0xff1b2434, null);
             }
         }
         return null;
@@ -67,6 +77,12 @@ public final class RadioArtworkProvider extends ContentProvider {
     private void writeTile(ParcelFileDescriptor descriptor, Tile tile) {
         // Media hosts can stretch rectangular source images to a square. Letterbox them here.
         try (var output = new ParcelFileDescriptor.AutoCloseOutputStream(descriptor)) {
+            if (tile.dial() != null) {
+                Bitmap image = CarDial.artwork(getContext(), tile.dial(), DIAL_SIZE);
+                image.compress(Bitmap.CompressFormat.JPEG, 92, output);
+                image.recycle();
+                return;
+            }
             Bitmap logo = Artwork.logo(getContext(), tile.asset());
             if (logo == null) return;
             Bitmap image = Bitmap.createBitmap(TILE_SIZE, TILE_SIZE, Bitmap.Config.ARGB_8888);

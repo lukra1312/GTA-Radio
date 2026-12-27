@@ -36,6 +36,16 @@ The app checks saved recordings, then tries up to three YouTube IDs per station 
 
 If the icon is missing, open **Android Auto → Customize launcher** on your phone. If **GTA Radio** is listed, tick it and reconnect.
 
+### Station dial on the car display
+
+**GTA Radio Dial** is a second entry in the Android Auto launcher. It shows the current station in the middle with its neighbours beside or behind it, styled for each game.
+
+- Swipe left or right to change station, or tap a neighbour. Swipe up or down to change game.
+- Tap the station in the middle to pause or play.
+- The buttons do the same: game, previous, play/pause, next.
+
+Android Auto only lets navigation apps draw their own screen, so the dial is registered as one and takes the place of the map while it is open. It needs **Unknown sources** (see above). The regular **GTA Radio** entry is unchanged, except that its artwork also shows the dial when playback starts from a game.
+
 ## Discovery reports and updates
 
 If a scan pauses, open **Settings → Radio library → Discovery details → Copy report**. The summary groups repeated errors, lists one example for each group and is capped at 4,000 characters. It includes your phone model, Android build and language. Review it before sharing. The app does not send the report anywhere.
