@@ -7,15 +7,16 @@ enum BufferAhead {
     SHORT(0, R.string.buffer_short),
     FIVE(5, R.string.buffer_five),
     FIFTEEN(15, R.string.buffer_fifteen),
-    THIRTY(30, R.string.buffer_thirty);
+    THIRTY(30, R.string.buffer_thirty),
+    SIXTY(60, R.string.buffer_sixty);
 
     static final String KEY = "buffer_ahead";
     /** Skimming through stations must not load minutes of each. */
     static final long SETTLE_MS = 20_000;
     /** Refill in larger blocks, so the mobile radio can rest in between. */
     static final long REFILL_MS = 60_000;
-    /** About 40 minutes at typical bitrates. */
-    static final long MAX_BYTES = 40L * 1024 * 1024;
+    /** A little over an hour at typical bitrates. */
+    static final long MAX_BYTES = 72L * 1024 * 1024;
 
     final long targetMs;
     final int label;
@@ -28,7 +29,7 @@ enum BufferAhead {
     static BufferAhead selected(SharedPreferences preferences) {
         String saved = preferences.getString(KEY, "");
         for (BufferAhead option : values()) if (option.name().equals(saved)) return option;
-        return FIVE;
+        return THIRTY;
     }
 
     void save(SharedPreferences preferences) { preferences.edit().putString(KEY, name()).apply(); }

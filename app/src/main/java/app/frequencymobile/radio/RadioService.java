@@ -280,8 +280,8 @@ public final class RadioService extends MediaLibraryService {
             adjacentAudio.setSpeculationEnabled(dataProfile() != PreloadPolicy.Profile.LOW);
             lastPreloadMode = null;
             updatePreloads();
-        } else if (BufferAhead.KEY.equals(key)) {
-            adjacentAudio.setBufferAhead(BufferAhead.selected(prefs));
+        } else if (BufferAhead.KEY.equals(key) || AheadNetwork.KEY.equals(key)) {
+            adjacentAudio.setBufferAhead(BufferAhead.selected(prefs), AheadNetwork.selected(prefs));
         } else if (TuningEffect.KEY.equals(key) && TuningEffect.selected(prefs) == TuningEffect.OFF) {
             stopTuning();
         }
@@ -301,9 +301,9 @@ public final class RadioService extends MediaLibraryService {
             editor.apply();
         }
         adjacentAudio = new AdjacentAudioBuffer(this, catalog.discovery.mediaSourceFactory(), playbackDiagnostics,
-                this::reassessSource);
+                this::reassessSource, this::meteredNetwork);
         adjacentAudio.setSpeculationEnabled(dataProfile() != PreloadPolicy.Profile.LOW);
-        adjacentAudio.setBufferAhead(BufferAhead.selected(preferences));
+        adjacentAudio.setBufferAhead(BufferAhead.selected(preferences), AheadNetwork.selected(preferences));
         engine = adjacentAudio.player;
         engine.addAnalyticsListener(new AnalyticsListener() {
             @Override public void onLoadError(EventTime event, LoadEventInfo info, MediaLoadData data,

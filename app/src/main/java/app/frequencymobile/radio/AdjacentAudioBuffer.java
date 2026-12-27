@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 
 @UnstableApi
 final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
@@ -61,7 +62,7 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
     private final PreloadMediaSource.Factory factory;
     private final RendererCapabilitiesList renderers;
     private final DefaultTrackSelector selector;
-    private final AheadLoadControl loadControl = new AheadLoadControl();
+    private final AheadLoadControl loadControl;
     private PreloadMediaSource playing;
     private Probe probe;
     private boolean released;
@@ -69,7 +70,8 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
     final ExoPlayer player;
 
     AdjacentAudioBuffer(Context context, MediaSource.Factory mediaSources, PlaybackDiagnostics diagnostics,
-            BiConsumer<String, String> onSourceSkipped) {
+            BiConsumer<String, String> onSourceSkipped, BooleanSupplier metered) {
+        loadControl = new AheadLoadControl(metered);
         this.diagnostics = diagnostics;
         this.onSourceSkipped = onSourceSkipped;
         DefaultRenderersFactory rendererFactory = new DefaultRenderersFactory(context);
@@ -88,7 +90,9 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
                 .build();
     }
 
-    void setBufferAhead(BufferAhead ahead) { loadControl.setTarget(ahead.targetMs); }
+    void setBufferAhead(BufferAhead ahead, AheadNetwork network) {
+        loadControl.setTarget(ahead.targetMs, network == AheadNetwork.ANY);
+    }
 
     void retryAfterRecovery() {
         boolean retry = failures.resetAfterRecovery();

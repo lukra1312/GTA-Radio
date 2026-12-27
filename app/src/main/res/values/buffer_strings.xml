@@ -4,6 +4,10 @@
     <string name="buffer_five">5 minutes · ~5 MB</string>
     <string name="buffer_fifteen">15 minutes · ~15 MB</string>
     <string name="buffer_thirty">30 minutes · ~30 MB</string>
+    <string name="buffer_sixty">60 minutes · ~60 MB</string>
+    <string name="ahead_network_heading">Load ahead over</string>
+    <string name="ahead_wifi">Wi-Fi only</string>
+    <string name="ahead_any">Wi-Fi and mobile data</string>
     <string name="buffer_status">%1$d min ahead</string>
     <string name="after_pause_heading">After a pause</string>
     <string name="after_pause_continue">Continue where I stopped</string>

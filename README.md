@@ -13,7 +13,7 @@ With **Android Auto**, you can tune in from your car’s display and bring the G
 - **Browse by game.** Find familiar stations or spin the shuffle dial to hear something new.
 - **Make it your radio.** Save favourites, choose from Classic radio, Modern, Synthpop, and GTA Dial player styles, and pick your tuning sound.
 - **Skip stations or entire games.** Long-press to exclude them from playback and Favourites. Tap a grey icon to restore it. Restoring a game preserves individual exclusions.
-- **Ride out dead spots.** Load up to 30 minutes of the current station ahead, and continue after a pause where you stopped. The audio stays in memory and is dropped when you change station or close the app.
+- **Ride out dead spots.** Load up to 60 minutes of the current station ahead over Wi-Fi, listen to them on the road without mobile data, and continue after a pause where you stopped. The audio stays in memory and is dropped when you change station or close the app.
 - **Control data use.** Choose High, Balanced or Low separately for Wi-Fi and mobile data in Settings.
 - **Take it for a drive.** Keep listening in the background or use Android Auto to browse games and favourites from the car display.
 

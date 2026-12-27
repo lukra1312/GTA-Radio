@@ -481,6 +481,8 @@ public final class MainActivity extends Activity {
                 value -> showShuffleChoices()).setId(settingsShuffleValueId);
         addPlaybackSetting(controls, R.string.buffer_heading, BufferAhead.values(),
                 BufferAhead.selected(preferences), ahead -> ahead.label, ahead -> ahead.save(preferences));
+        addPlaybackSetting(controls, R.string.ahead_network_heading, AheadNetwork.values(),
+                AheadNetwork.selected(preferences), network -> network.label, network -> network.save(preferences));
         addPlaybackSetting(controls, R.string.after_pause_heading, AfterPause.values(),
                 AfterPause.selected(preferences), mode -> mode.label, mode -> mode.save(preferences));
         addDataModeSetting(controls, false);
