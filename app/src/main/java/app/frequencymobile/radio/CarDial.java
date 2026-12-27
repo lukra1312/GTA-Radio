@@ -7,9 +7,13 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Builds dials from the bundled artwork. */
 final class CarDial {
+    /** Dials are prepared here because decoding artwork would stall the display. */
+    static final ExecutorService PAINTER = Executors.newSingleThreadExecutor();
     private static Typeface pixelFont;
 
     private CarDial() {}

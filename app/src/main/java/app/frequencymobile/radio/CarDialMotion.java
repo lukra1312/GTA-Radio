@@ -19,7 +19,7 @@ final class CarDialMotion {
     private Axis axis = Axis.UNDECIDED;
     private float dragX, dragY;
     private long lastDragAt = Long.MIN_VALUE / 2;
-    private boolean dragging, gameChanged;
+    private boolean dragging, held, gameChanged;
 
     void reset(int stations, int index) {
         count = Math.max(0, stations);
@@ -43,6 +43,17 @@ final class CarDialMotion {
         dragging = false;
     }
 
+    /** For touch screens that do report the finger: the drag lasts until {@link #release}. */
+    void hold() {
+        startGesture();
+        held = true;
+    }
+
+    void release() {
+        held = false;
+        dragging = false;
+    }
+
     void step(int direction) {
         if (count < 2) return;
         target = Math.round(target) + direction;
@@ -54,7 +65,7 @@ final class CarDialMotion {
      * @return 1 or -1 when the drag asks for the next or previous game, otherwise 0
      */
     int scroll(float distanceX, float distanceY, float spacing, float gameThreshold, long now) {
-        if (now - lastDragAt > GESTURE_GAP_MS) startGesture();
+        if (!held && now - lastDragAt > GESTURE_GAP_MS) startGesture();
         lastDragAt = now;
         dragX += distanceX;
         dragY += distanceY;
@@ -76,7 +87,7 @@ final class CarDialMotion {
 
     /** Velocities are positive when the finger moves right or down. */
     int fling(float velocityX, float velocityY, float spacing, long now) {
-        if (now - lastDragAt > GESTURE_GAP_MS) startGesture();
+        if (!held && now - lastDragAt > GESTURE_GAP_MS) startGesture();
         if (axis == Axis.UNDECIDED) {
             axis = Math.abs(velocityX) >= Math.abs(velocityY) ? Axis.STATIONS : Axis.GAMES;
         }
@@ -105,7 +116,7 @@ final class CarDialMotion {
     /** Advances the animation. @return whether another frame is needed */
     boolean advance(float seconds, long now) {
         if (dragging) {
-            if (now - lastDragAt <= GESTURE_GAP_MS) return true;
+            if (held || now - lastDragAt <= GESTURE_GAP_MS) return true;
             dragging = false;
         }
         float remaining = target - position;

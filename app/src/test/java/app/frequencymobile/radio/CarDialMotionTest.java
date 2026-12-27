@@ -71,6 +71,19 @@ public class CarDialMotionTest {
         assertEquals(13, motion.index());
     }
 
+    @Test public void restingFingerKeepsHoldOfTheDial() {
+        CarDialMotion motion = dial(9, 3);
+        motion.hold();
+        motion.scroll(70, 0, 200, 100, 1000);
+        assertTrue(motion.advance(.016f, 9000));
+        assertEquals(3.35f, motion.position(), .001f);
+        motion.scroll(-10, 0, 200, 100, 9100);
+        assertEquals(3.3f, motion.position(), .001f);
+        motion.release();
+        settle(motion, 9200);
+        assertEquals(3, motion.index());
+    }
+
     @Test public void copesWithFewStations() {
         CarDialMotion none = dial(0, 0);
         none.step(1);

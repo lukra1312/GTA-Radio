@@ -39,6 +39,9 @@ final class CarDialRenderer {
     private final Path path = new Path();
     private final List<Slot> slots = new ArrayList<>();
     private final ColorMatrixColorFilter[] greys = new ColorMatrixColorFilter[11];
+    private final boolean portrait;
+    /** Base length for text and badge, and the height available to the wheel. */
+    private final float unit, ringHeight;
     private final float centreX, centreY, cardSize;
     private final float[] ringX, ringY;
 
@@ -61,8 +64,12 @@ final class CarDialRenderer {
         text.setTextAlign(Paint.Align.CENTER);
         centreX = (area.left + area.right) / 2;
         boolean wheel = theme.layout == CarDialTheme.Layout.WHEEL;
-        centreY = area.top + area.height() * (square || wheel ? .5f : .45f);
+        portrait = !square && area.height() > area.width() * 1.1f;
+        unit = portrait ? Math.min(area.width() * .8f, area.height() * .6f) : area.height();
+        ringHeight = portrait ? Math.min(area.height() * .74f, area.width() * 1.4f) : area.height();
+        centreY = area.top + area.height() * (portrait ? wheel ? .57f : .49f : square || wheel ? .5f : .45f);
         cardSize = square ? area.width() * (wheel ? .42f : .56f)
+                : portrait ? Math.min(area.width() * (wheel ? .4f : .56f), area.height() * .42f)
                 : Math.min(area.height() * (wheel ? .36f : .56f), area.width() * (wheel ? .3f : .36f));
         ringX = wheel ? new float[Math.max(1, items.size())] : null;
         ringY = wheel ? new float[ringX.length] : null;
@@ -87,12 +94,14 @@ final class CarDialRenderer {
         return -1;
     }
 
+    void drawBackground(Canvas canvas) { canvas.drawBitmap(background, 0f, 0f, null); }
+
     /** @param shift vertical entrance offset in the range -1 to 1 while the game changes */
     void draw(Canvas canvas, float position, float shift, String status) {
-        canvas.drawBitmap(background, 0f, 0f, null);
+        drawBackground(canvas);
         slots.clear();
         if (items.isEmpty()) {
-            if (!square) label(canvas, status, area.top + area.height() * .55f, area.height() * .07f, 0xffffffff);
+            if (!square) label(canvas, status, area.top + area.height() * .55f, unit * .07f, 0xffffffff);
             drawBadge(canvas);
             return;
         }
@@ -105,9 +114,10 @@ final class CarDialRenderer {
             drawBadge(canvas);
             Item current = items.get(Math.floorMod(Math.round(position), items.size()));
             boolean wheel = theme.layout == CarDialTheme.Layout.WHEEL;
-            float height = area.height();
+            float height = unit;
             float size = height * (wheel ? .062f : .088f);
-            float base = wheel ? centreY + cardSize * .5f + height * .02f : area.top + height * .895f;
+            float base = wheel ? centreY + cardSize * .5f + height * .02f
+                    : portrait ? centreY + cardSize * .5f + height * .2f : area.top + height * .895f;
             label(canvas, current.name, base, size, 0xffffffff);
             label(canvas, status, base + height * (wheel ? .055f : .07f), height * .044f,
                     theme == CarDialTheme.LONDON ? theme.second : theme.accent);
@@ -273,8 +283,8 @@ final class CarDialRenderer {
     /** Spreads the stations evenly along an ellipse, starting at the top. */
     private void placeRing() {
         float icon = ringIcon();
-        float radiusX = Math.min(area.width() / 2 - icon * .62f, square ? area.width() : area.height() * .95f);
-        float radiusY = area.height() / 2 - icon * .62f;
+        float radiusX = Math.min(area.width() / 2 - icon * .62f, square || portrait ? area.width() : area.height() * .95f);
+        float radiusY = ringHeight / 2 - icon * .62f;
         int steps = 720, count = ringX.length;
         float[] length = new float[steps + 1];
         for (int i = 1; i <= steps; i++) {
@@ -292,9 +302,9 @@ final class CarDialRenderer {
     }
 
     private float ringIcon() {
-        float height = area.height(), width = Math.min(area.width(), height * 2.1f);
+        float height = ringHeight, width = Math.min(area.width(), height * 2.1f);
         float around = (float) Math.PI * (width + height) / 2 * .8f;
-        return Math.min(height * .17f, around / Math.max(1, items.size()) * .88f);
+        return Math.min(Math.min(height, width) * .17f, around / Math.max(1, items.size()) * .88f);
     }
 
     private void drawWheel(Canvas canvas, float position) {
@@ -359,6 +369,15 @@ final class CarDialRenderer {
 
     private void drawBadge(Canvas canvas) {
         if (badge == null || square) return;
+        if (portrait) {
+            float top = area.height() * .02f;
+            float fit = Math.min(area.height() * .13f / badge.getHeight(), area.width() * .42f / badge.getWidth());
+            float half = badge.getWidth() * fit / 2;
+            box.set(centreX - half, area.top + top, centreX + half, area.top + top + badge.getHeight() * fit);
+            image.setAlpha(255);
+            canvas.drawBitmap(badge, null, box, image);
+            return;
+        }
         float scale = Math.min(area.height() * .17f / badge.getHeight(), area.width() * .17f / badge.getWidth());
         float pad = area.height() * .025f;
         box.set(area.left + pad, area.top + pad, area.left + pad + badge.getWidth() * scale,
@@ -371,7 +390,7 @@ final class CarDialRenderer {
         if (value == null || value.isEmpty()) return;
         String shown = theme.type == CarDialTheme.Type.CONDENSED ? value.toUpperCase(java.util.Locale.ROOT) : value;
         text.setTextSize(size);
-        float limit = theme.layout == CarDialTheme.Layout.WHEEL ? Math.min(area.width(), area.height() * 2) * .6f
+        float limit = theme.layout == CarDialTheme.Layout.WHEEL ? Math.min(area.width(), ringHeight * 2) * (portrait ? .68f : .6f)
                 : area.width() * .9f;
         float width = text.measureText(shown);
         if (width > limit) text.setTextSize(size * limit / width);
@@ -483,7 +502,7 @@ final class CarDialRenderer {
     }
 
     private void pattern(Canvas canvas, int width, int height) {
-        float unit = height / 100f;
+        float unit = Math.min(width, height) / 100f;
         Random random = new Random(7);
         switch (theme.pattern) {
             case PIXELS -> {

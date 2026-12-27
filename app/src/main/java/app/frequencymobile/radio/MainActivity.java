@@ -1288,6 +1288,9 @@ public final class MainActivity extends Activity {
         private boolean favouriteSaved;
         private RadioGraphic playIcon;
         private ShuffleButton shuffleButton;
+        /** Set only for the dial skin, which replaces the display, scale and tuning knob. */
+        private DialView dialView;
+        private final List<View> dialKeys = new ArrayList<>();
         Catalog.Station lastStation;
 
         Controls(boolean full) {
@@ -1296,7 +1299,9 @@ public final class MainActivity extends Activity {
             NowPlayingSkin skin = full ? NowPlayingSkin.selected(preferences) : NowPlayingSkin.MODERN;
             faceplate = full ? new RadioFaceplate(MainActivity.this, skin) : null;
             synthpop = skin == NowPlayingSkin.SYNTHPOP ? new SynthpopRadioSkin(MainActivity.this) : null;
-            if (full) makeFull(); else makeMini();
+            if (skin == NowPlayingSkin.DIAL) makeDial();
+            else if (full) makeFull();
+            else makeMini();
             play.setOnLongClickListener(view -> {
                 showRecordingPicker(currentStation(), preferences.getBoolean(RadioService.FAVOURITES_PLAYBACK, false));
                 return true;
@@ -1389,6 +1394,51 @@ public final class MainActivity extends Activity {
             container.addView(presets, presetSize);
         }
 
+        private void makeDial() {
+            dialView = new DialView(MainActivity.this, catalog, new DialView.Host() {
+                @Override public void tune(Catalog.Station station) { MainActivity.this.tune(station); }
+                @Override public void togglePlayback() { MainActivity.this.togglePlayback(play); }
+                @Override public void chooseRecording(Catalog.Station station) {
+                    showRecordingPicker(station, preferences.getBoolean(RadioService.FAVOURITES_PLAYBACK, false));
+                }
+                @Override public void onCentred(Catalog.Station station) { updateFavouriteKey(station); }
+                @Override public void onGameShown(Catalog.Game game) { colourDialKeys(game); }
+            });
+            LinearLayout keys = horizontal();
+            shuffleButton = new ShuffleButton(new RadioGraphic(MainActivity.this, SHUFFLE, Color.WHITE, 22),
+                    MATCH, 0, 14, 0);
+            addDialKey(keys, shuffleButton, 1);
+            addDialKey(keys, radioKey(PREVIOUS, "Previous station", () -> stepDial(-1), 22), 1);
+            setRadioKey(play, "Play", () -> dialView.playPause());
+            addDialKey(keys, play, 1.4f);
+            addDialKey(keys, radioKey(NEXT, "Next station", () -> stepDial(1), 22), 1);
+            setRadioKey(favourite, "Favourite", () -> toggleFavourite(dialView.centred()));
+            addDialKey(keys, favourite, 1);
+            addDialKey(keys, radioKey(SETTINGS, "Settings", MainActivity.this::showRadioSettings, 21), 1);
+            container.addView(keys, new LinearLayout.LayoutParams(MATCH, dp(56)));
+        }
+
+        private void addDialKey(LinearLayout keys, View key, float weight) {
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, MATCH, weight);
+            size.setMargins(dp(3), 0, dp(3), 0);
+            keys.addView(key, size);
+            dialKeys.add(key);
+        }
+
+        private void colourDialKeys(Catalog.Game game) {
+            CarDialTheme theme = CarDialTheme.of(game.id);
+            for (View key : dialKeys) {
+                key.setBackground(withRipple(background(theme.shade & 0xffffff | 0xcc000000, 14,
+                        theme.accent & 0xffffff | 0x99000000), 14));
+            }
+        }
+
+        private void stepDial(int direction) {
+            // Favourites span several games, so the service picks the next one.
+            if (preferences.getBoolean(RadioService.FAVOURITES_PLAYBACK, false)) step(direction > 0);
+            else dialView.step(direction);
+        }
+
         private LinearLayout fullDisplay() {
             LinearLayout display = horizontal();
             display.setGravity(Gravity.CENTER_VERTICAL);
@@ -1437,6 +1487,7 @@ public final class MainActivity extends Activity {
             scene.setBackgroundColor(synthpop == null ? Color.BLACK : SynthpopRadioSkin.SKY);
             backdrop = new FrameLayout(MainActivity.this);
             scene.addView(backdrop, new FrameLayout.LayoutParams(MATCH, MATCH));
+            if (dialView != null) backdrop.addView(dialView, new FrameLayout.LayoutParams(MATCH, MATCH));
             grain = new Artwork.TuningGrain(MainActivity.this);
             scene.addView(grain, new FrameLayout.LayoutParams(MATCH, MATCH));
 
@@ -1479,8 +1530,10 @@ public final class MainActivity extends Activity {
             });
 
             FrameLayout dock = widthLimitedFrame(520);
-            dock.setBackground(background(0xb90c1118, 17, 0));
-            dock.setClipToOutline(true);
+            if (dialView == null) {
+                dock.setBackground(background(0xb90c1118, 17, 0));
+                dock.setClipToOutline(true);
+            }
             glassBackdrop = new FrameLayout(MainActivity.this);
             FrameLayout.LayoutParams blurSize = new FrameLayout.LayoutParams(MATCH, 0);
             dock.addView(glassBackdrop, blurSize);
@@ -1501,6 +1554,12 @@ public final class MainActivity extends Activity {
             discoveryFooter = newDiscoveryFooter();
             bottom.addView(discoveryFooter, new LinearLayout.LayoutParams(WRAP, WRAP));
             overlay.addView(bottom, dockPosition);
+            if (dialView != null) {
+                bottom.addOnLayoutChangeListener((view, left, top, right, lower,
+                        oldLeft, oldTop, oldRight, oldLower) -> dialView.setSafeArea(
+                        overlay.getPaddingLeft() - dp(16), overlay.getPaddingTop(),
+                        overlay.getWidth() - overlay.getPaddingRight() + dp(16), top - dp(8)));
+            }
             return scene;
         }
 
@@ -1537,12 +1596,25 @@ public final class MainActivity extends Activity {
         }
 
         private void turnDial(int direction, boolean scanning) {
+            if (dialView != null) return;
             dial.turn(direction, scanning);
             tuningScale.tune(lastStation, true, scanning);
             grain.flash(scanning ? TuningSound.SHUFFLE_MS : TuningSound.STEP_MS);
         }
 
+        private void updateDial(Catalog.Station station, boolean requested, String subtitle) {
+            lastStation = station;
+            dialView.update(station, requested, subtitle);
+            Catalog.Station centred = dialView.centred();
+            updateFavouriteKey(centred == null ? station : centred);
+            updatePlayIcon(requested);
+        }
+
         void update(Catalog.Station station, boolean requested, String subtitle) {
+            if (dialView != null) {
+                updateDial(station, requested, subtitle);
+                return;
+            }
             if (lastStation != station) {
                 artwork.removeAllViews();
                 artwork.setBackground(glassSurface(full ? 7 : 12, 0xff34435c, 0xff242e41, 0x4daec3e5));
@@ -1567,6 +1639,10 @@ public final class MainActivity extends Activity {
             if (full) updateFavouriteKey(station);
             status.setText(subtitle);
             status.setVisibility(full && subtitle.equals(station.game.name) ? View.GONE : View.VISIBLE);
+            updatePlayIcon(requested);
+        }
+
+        private void updatePlayIcon(boolean requested) {
             String description = requested ? "Pause" : "Play";
             RadioGraphic.Icon icon = requested ? PAUSE : PLAY;
             if (playIcon == null || !description.contentEquals(play.getContentDescription())) {

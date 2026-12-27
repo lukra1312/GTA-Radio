@@ -57,10 +57,10 @@ final class RadioFaceplate {
         }
         colors = switch (skin) {
             case RETRO -> CLASSIC;
-            case MODERN -> MODERN;
+            case MODERN, DIAL -> MODERN;
             case SYNTHPOP -> SYNTHPOP;
         };
-        if (skin == NowPlayingSkin.MODERN) {
+        if (skin == NowPlayingSkin.MODERN || skin == NowPlayingSkin.DIAL) {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         } else {
             if (lcdTypeface == null) lcdTypeface = Typeface.createFromAsset(context.getAssets(), LCD_FONT);

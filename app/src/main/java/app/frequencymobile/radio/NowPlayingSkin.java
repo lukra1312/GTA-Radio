@@ -5,7 +5,8 @@ import android.content.SharedPreferences;
 enum NowPlayingSkin {
     SYNTHPOP("synthpop", R.string.skin_synthpop),
     MODERN("modern", R.string.skin_modern),
-    RETRO("retro", R.string.skin_retro);
+    RETRO("retro", R.string.skin_retro),
+    DIAL("dial", R.string.skin_dial);
 
     private static final String KEY = "now_playing_skin";
     private static final String LEGACY_RETRO_KEY = "retro_radio_skin";

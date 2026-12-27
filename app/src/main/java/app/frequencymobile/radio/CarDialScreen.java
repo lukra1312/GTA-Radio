@@ -32,13 +32,7 @@ import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionToken;
 import com.google.common.util.concurrent.ListenableFuture;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** Station dial for the car display: swipe sideways for stations, up or down for games. */
 final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLifecycleObserver {
@@ -47,32 +41,30 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
 
     private final Context app;
     private final Catalog catalog;
-    private final SharedPreferences preferences;
+    private final DialSelection selection;
+    private final CarDialMotion motion;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ExecutorService painter = Executors.newSingleThreadExecutor();
-    private final CarDialMotion motion = new CarDialMotion();
-    private final Map<String, String> lastStations = new HashMap<>();
     private final Runnable tuneCentred = () -> tuneCentred(false);
     private final Runnable catalogListener = () -> handler.post(this::refresh);
     private final Choreographer.FrameCallback frame = this::frame;
     private final Player.Listener playerListener = new Player.Listener() {
         @Override public void onEvents(@NonNull Player player, @NonNull Player.Events events) {
-            if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) followPlayback();
-            if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED)) invalidate();
+            boolean toggled = events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED);
+            if (toggled || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                followPlayback(toggled && player.getPlayWhenReady());
+            }
+            if (toggled) invalidate();
             requestFrame();
         }
     };
 
     private MediaController controller;
     private ListenableFuture<MediaController> controllerFuture;
-    private Catalog.Game game;
-    private List<Catalog.Station> stations = Collections.emptyList();
     private Surface surface;
     private int width, height;
     private Rect visibleArea, stableArea;
     private CarDialRenderer renderer;
     private int renderRequest;
-    private float shift;
     private long lastFrameAt;
     private boolean framePending, userTuning, softwareCanvas, destroyed;
 
@@ -80,10 +72,10 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         super(context);
         app = context.getApplicationContext();
         catalog = Catalog.get(app);
-        preferences = app.getSharedPreferences(RadioService.PREFS, Context.MODE_PRIVATE);
-        Catalog.Station saved = catalog.station(
-                preferences.getString(RadioService.STATION_ID, Catalog.DEFAULT_STATION));
-        game = saved != null ? saved.game : catalog.station(Catalog.DEFAULT_STATION).game;
+        SharedPreferences preferences = app.getSharedPreferences(RadioService.PREFS, Context.MODE_PRIVATE);
+        selection = new DialSelection(catalog,
+                catalog.station(preferences.getString(RadioService.STATION_ID, Catalog.DEFAULT_STATION)));
+        motion = selection.motion;
         getLifecycle().addObserver(this);
     }
 
@@ -111,7 +103,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
                 return;
             }
             controller.addListener(playerListener);
-            followPlayback();
+            followPlayback(true);
             invalidate();
         }, handler::post);
         refresh();
@@ -128,7 +120,6 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         if (controller != null) controller.removeListener(playerListener);
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
         controller = null;
-        painter.shutdownNow();
     }
 
     // ---- Buttons supplied by the car, also reachable with a rotary controller ----
@@ -160,7 +151,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
             softwareCanvas = false;
             width = container.getWidth();
             height = container.getHeight();
-            followPlayback();
+            followPlayback(true);
             paint();
         });
     }
@@ -218,7 +209,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
 
     @Override public void onClick(float x, float y) {
         handler.post(() -> {
-            if (renderer == null || stations.isEmpty()) return;
+            if (renderer == null || selection.stations().isEmpty()) return;
             int index = renderer.stationAt(x, y);
             if (index < 0) return;
             if (index == motion.index() && !motion.moving()) {
@@ -234,7 +225,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
     // ---- Stations and games ----
 
     private void step(int direction) {
-        if (stations.isEmpty()) return;
+        if (selection.stations().isEmpty()) return;
         userTuning = true;
         handler.removeCallbacks(tuneCentred);
         motion.step(direction);
@@ -242,56 +233,15 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
     }
 
     private void changeGame(int direction) {
-        List<Catalog.Game> games = games();
-        if (games.isEmpty()) return;
-        int current = games.indexOf(game);
-        Catalog.Game next = current < 0 ? games.get(0)
-                : games.get(Math.floorMod(current + direction, games.size()));
-        if (next == game) return;
+        if (!selection.changeGame(direction, playingStation())) return;
         handler.removeCallbacks(tuneCentred);
-        Catalog.Station playing = playingStation();
-        show(next, playing != null && playing.game == next ? playing.id : lastStations.get(next.id));
-        shift = direction;
         userTuning = true;
-        requestFrame();
-    }
-
-    private List<Catalog.Game> games() {
-        List<Catalog.Game> games = new ArrayList<>();
-        for (Catalog.Game candidate : catalog.availableGames()) {
-            if (!catalog.availableStations(candidate.stations).isEmpty()) games.add(candidate);
-        }
-        return games;
-    }
-
-    private void show(Catalog.Game next, String stationId) {
-        game = next;
-        stations = catalog.availableStations(next.stations);
-        Catalog.Station station = stationId == null ? null : catalog.station(stationId);
-        motion.reset(stations.size(), Math.max(0, stations.indexOf(station)));
         paint();
     }
 
     /** Picks up stations found, excluded or restored on the phone. */
     private void refresh() {
-        if (destroyed) return;
-        List<Catalog.Station> updated = catalog.availableStations(game.stations);
-        if (updated.isEmpty()) {
-            List<Catalog.Game> games = games();
-            if (!games.isEmpty()) {
-                show(games.get(0), null);
-                return;
-            }
-        }
-        if (updated.equals(stations)) return;
-        Catalog.Station centred = centredStation();
-        Catalog.Station playing = playingStation();
-        show(game, centred != null ? centred.id : playing != null ? playing.id : null);
-    }
-
-    private Catalog.Station centredStation() {
-        int index = motion.index();
-        return index < 0 || index >= stations.size() ? null : stations.get(index);
+        if (!destroyed && selection.refresh(playingStation())) paint();
     }
 
     private Catalog.Station playingStation() {
@@ -300,24 +250,15 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
     }
 
     /** Follows changes made with the steering wheel, by voice or on the phone. */
-    private void followPlayback() {
-        Catalog.Station playing = playingStation();
-        if (playing == null) return;
-        lastStations.put(playing.game.id, playing.id);
-        if (userTuning) return;
-        if (playing.game != game) {
-            show(playing.game, playing.id);
-        } else {
-            int index = stations.indexOf(playing);
-            if (index >= 0) motion.moveTo(index);
-        }
+    private void followPlayback(boolean started) {
+        if (selection.follow(playingStation(), started, userTuning)) paint();
         requestFrame();
     }
 
     private void tuneCentred(boolean play) {
         handler.removeCallbacks(tuneCentred);
         userTuning = false;
-        Catalog.Station station = centredStation();
+        Catalog.Station station = selection.centred();
         // Browsing while paused stays silent until the driver taps the station or presses play.
         if (station == null || controller == null || (!play && !controller.getPlayWhenReady())) return;
         if (station == playingStation() && controller.getPlayWhenReady()) return;
@@ -328,7 +269,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
 
     private void playPause() {
         if (controller == null) return;
-        if (controller.getPlayWhenReady() && centredStation() == playingStation()) controller.pause();
+        if (controller.getPlayWhenReady() && selection.centred() == playingStation()) controller.pause();
         else tuneCentred(true);
     }
 
@@ -339,9 +280,9 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         if (surface == null || width <= 0 || height <= 0 || destroyed) return;
         int request = ++renderRequest, w = width, h = height;
         Rect safe = usable(stableArea) ? stableArea : usable(visibleArea) ? visibleArea : null;
-        Catalog.Game shown = game;
-        List<Catalog.Station> dial = stations;
-        painter.execute(() -> {
+        Catalog.Game shown = selection.game();
+        List<Catalog.Station> dial = selection.stations();
+        CarDial.PAINTER.execute(() -> {
             CarDialRenderer next = CarDial.renderer(app, shown, dial, w, h, safe, false);
             handler.post(() -> {
                 if (request != renderRequest || destroyed) return;
@@ -364,16 +305,13 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
     private void frame(long frameTimeNanos) {
         framePending = false;
         // A new game's artwork may still be loading: the old dial has other stations.
-        if (surface == null || !surface.isValid() || renderer == null
-                || renderer.items.size() != stations.size() || !renderer.theme.gameId.equals(game.id)) return;
+        if (surface == null || !surface.isValid() || !selection.matches(renderer)) return;
         long now = SystemClock.uptimeMillis();
         float seconds = Math.min(.05f, (now - lastFrameAt) / 1000f);
         lastFrameAt = now;
-        boolean moving = motion.advance(seconds, now);
-        shift *= (float) Math.exp(-12 * seconds);
-        if (Math.abs(shift) < .004f) shift = 0;
+        boolean moving = selection.advance(seconds, now);
         draw();
-        if (moving || shift != 0) {
+        if (moving) {
             requestFrame();
         } else if (userTuning) {
             handler.removeCallbacks(tuneCentred);
@@ -385,7 +323,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         Canvas canvas = null;
         try {
             canvas = softwareCanvas ? surface.lockCanvas(null) : surface.lockHardwareCanvas();
-            renderer.draw(canvas, motion.position(), shift, status());
+            renderer.draw(canvas, motion.position(), selection.shift(), status());
         } catch (RuntimeException error) {
             Log.w("CarDial", "Cannot draw on the car display", error);
             softwareCanvas = true;
@@ -401,10 +339,10 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
     }
 
     private String status() {
-        if (stations.isEmpty()) return getCarContext().getString(R.string.car_dial_empty);
+        if (selection.stations().isEmpty()) return getCarContext().getString(R.string.car_dial_empty);
         if (controller == null) return "";
         int tuning = controller.getSessionExtras().getInt(RadioService.TUNE_STATUS);
-        boolean centred = centredStation() == playingStation();
+        boolean centred = selection.centred() == playingStation();
         int text;
         if (centred && tuning == RadioService.TUNE_EXHAUSTED) text = R.string.car_dial_failed;
         else if (!controller.getPlayWhenReady()) text = R.string.car_dial_paused;
