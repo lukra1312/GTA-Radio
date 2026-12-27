@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Starts the built app on an emulator and walks through the main screens.
+
+Fails if the app crashes or a screen lacks its texts. Playback is not tested: the stations
+are placeholders, written to the emulator's app data so that the dial has something to show.
+Usage: ui_check.py app.apk screenshot-folder
+"""
+import json
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+APP = "app.frequencymobile.radio.youtubelivescan.diagnostic"
+ACTIVITY = APP + "/app.frequencymobile.radio.MainActivity"
+apk, shots = sys.argv[1], Path(sys.argv[2])
+shots.mkdir(parents=True, exist_ok=True)
+
+
+def adb(*args, check=True, data=None):
+    result = subprocess.run(["adb", *args], input=data, capture_output=True, timeout=120)
+    if check and result.returncode:
+        raise SystemExit(f"adb {args}: {result.stderr.decode()}{result.stdout.decode()}")
+    return result.stdout
+
+
+def crashes():
+    log = adb("logcat", "-d", "-b", "crash").decode(errors="replace")
+    if APP in log:
+        print(log[-6000:])
+        raise SystemExit("The app crashed")
+
+
+def nodes():
+    for _ in range(8):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml", check=False)
+        try:
+            tree = ET.fromstring(adb("shell", "cat", "/sdcard/ui.xml", check=False))
+        except ET.ParseError:
+            time.sleep(1)
+            continue
+        found = []
+        for node in tree.iter("node"):
+            box = [int(n) for n in re.findall(r"-?\d+", node.get("bounds", ""))]
+            for label in {node.get("text"), node.get("content-desc")} - {None, ""}:
+                found.append((label, box))
+        return found
+    return []
+
+
+def find(label, wait=20):
+    """Waits for a text or description that starts with the label."""
+    end = time.time() + wait
+    while True:
+        crashes()
+        seen = nodes()
+        for text, box in seen:
+            if text.startswith(label):
+                return box
+        if time.time() > end:
+            shot("missing")
+            raise SystemExit(f"{label!r} is not on screen. Found: {[text for text, _ in seen]}")
+        time.sleep(1)
+
+
+def absent(label):
+    assert not any(text.startswith(label) for text, _ in nodes()), f"{label!r} should not be on screen"
+
+
+def tap(target):
+    left, top, right, bottom = find(target) if isinstance(target, str) else target
+    adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
+    time.sleep(1.5)
+
+
+def shot(name):
+    (shots / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    print("screen:", name, flush=True)
+
+
+def launch():
+    adb("shell", "am", "force-stop", APP)
+    adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+    time.sleep(3)
+
+
+def placeholder_stations():
+    games = json.loads(Path("app/src/main/assets/catalog.json").read_text())
+    now = int(time.time() * 1000)
+    records = {}
+    for game in games:
+        for station in game["stations"]:
+            name = game["id"] + "/" + station["id"]
+            video = {"id": "AAAAAAAAAAA", "title": name, "channelId": None, "channel": "test", "seconds": 3600}
+            records[name] = {"status": "AVAILABLE", "reason": "test", "validatedAt": now, "primary": {
+                "video": video, "score": 100, "referenceSeconds": 3600, "deviation": 0.0, "evidence": "test"}}
+    saved = {"directoryVersion": 1_000_000, "records": records, "initialComplete": True,
+             "lastAttemptFinished": now, "lastSuccessfulCheck": now}
+    xml = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n"
+           '<boolean name="scan_started" value="true" />\n'
+           f'<string name="catalogue">{escape(json.dumps(saved))}</string>\n</map>\n')
+    folder = f"/data/data/{APP}/shared_prefs"
+    adb("shell", "am", "force-stop", APP)
+    Path("/tmp/station_sources.xml").write_text(xml)
+    adb("push", "/tmp/station_sources.xml", f"{folder}/station_sources.xml")
+    adb("shell", f"chown $(stat -c %u:%g {folder}) {folder}/station_sources.xml && "
+                 f"chmod 660 {folder}/station_sources.xml && restorecon -R {folder}")
+
+
+adb("root")
+adb("wait-for-device")
+time.sleep(3)
+adb("install", "-r", apk)
+adb("shell", "settings", "put", "global", "window_animation_scale", "0")
+adb("logcat", "-c", "-b", "all", check=False)
+
+launch()
+find("Games to show")
+shot("01-first-start")
+placeholder_stations()
+
+launch()
+tap("GTA 2, shown")
+find("GTA 2, hidden")
+shot("02-choose-games")
+tap("Done")
+find("New in")
+shot("03-news")
+tap("GOT IT") if any(text == "GOT IT" for text, _ in nodes()) else tap("Got it")
+find("Choose a game")
+find("Vice City")
+absent("GTA 2")
+time.sleep(1)
+shot("04-games")
+
+tap("Vice City,")
+find("Load for the road")
+time.sleep(2)
+shot("05-dial")
+tap("Next station")
+time.sleep(1)
+shot("06-next-station")
+width, height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size").decode())[-1])
+adb("shell", "input", "swipe", str(width * 4 // 5), str(height * 2 // 5), str(width // 5), str(height * 2 // 5), "250")
+time.sleep(2)
+shot("07-swiped")
+adb("shell", "input", "tap", str(width // 2), str(height // 8))
+find("Choose a game")
+print("The game logo leads back to the games")
+
+tap("San Andreas,")
+find("Load for the road")
+time.sleep(2)
+shot("08-other-game")
+tap("Load for the road")
+time.sleep(3)
+shot("09-loading")
+adb("shell", "input", "keyevent", "BACK")
+find("Choose a game")
+
+for language, title in {"de": "Spiel wählen", "pl": "Wybierz grę", "fr": "Choisir un jeu"}.items():
+    adb("shell", "cmd", "locale", "set-app-locales", APP, "--user", "0", "--locales", language)
+    launch()
+    find(title)
+    shot(f"10-language-{language}")
+    if language == "de":
+        tap("Einstellungen")
+        for _ in range(4):
+            adb("shell", "input", "swipe", str(width // 2), str(height * 4 // 5), str(width // 2), str(height * 2 // 5), "200")
+        time.sleep(1)
+        shot("11-settings")
+        tap("Angezeigte Spiele")
+        find("GTA 2, ausgeblendet")
+        shot("12-games-in-settings")
+crashes()
+print("All screens passed")
