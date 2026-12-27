@@ -39,14 +39,16 @@ If the icon is missing, open **Android Auto → Customize launcher** on your pho
 
 ### Station dial on the car display
 
-**GTA Radio Dial** is a second entry in the Android Auto launcher. It shows the current station in the middle with its neighbours beside or behind it, styled for each game.
+The regular Android Auto entry opens with the stations of the current game as large tiles, drawn in that game's style. A button in the player switches to the next game.
+
+The app also contains a full-screen dial for the car, **GTA Dial Karussell**. Android Auto hides such apps unless they come from Google Play, and **Unknown sources** does not change that. Where it is available, it shows the current station in the middle with its neighbours beside or behind it, styled for each game.
 
 - Swipe left or right to change station, or tap a neighbour. Swipe up or down to change game.
 - **Favourites** from all games share a dial of their own, next to the games. The heart button opens it; on the phone, hold the heart.
 - Tap the station in the middle to pause or play.
 - The buttons do the same: game, previous, play/pause, next.
 
-Android Auto only lets navigation apps draw their own screen, so the dial is registered as one and takes the place of the map while it is open. It needs **Unknown sources** (see above). The regular **GTA Radio** entry is unchanged, except that its artwork also shows the dial when playback starts from a game.
+Android Auto only lets navigation apps draw their own screen, so the dial is registered as one and takes the place of the map while it is open. The regular **GTA Radio** entry is unchanged, except that its artwork also shows the dial when playback starts from a game.
 
 ## Discovery reports and updates
 

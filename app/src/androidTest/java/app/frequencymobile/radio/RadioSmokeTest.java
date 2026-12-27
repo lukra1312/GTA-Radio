@@ -153,9 +153,10 @@ public final class RadioSmokeTest extends Instrumentation {
 
     private void verifyCatalogue(String root, Catalog catalog) throws Exception {
         List<MediaBrowser.MediaItem> tabs = children(root);
-        check(tabs.size() == 2 && tabs.get(0).getMediaId().equals("games")
-                && tabs.get(1).getMediaId().equals("favourites"), "Games and Favourites tabs");
-        List<MediaBrowser.MediaItem> games = children(tabs.get(0).getMediaId());
+        check(tabs.size() == 3 && tabs.get(0).getMediaId().equals("current")
+                && tabs.get(1).getMediaId().equals("games")
+                && tabs.get(2).getMediaId().equals("favourites"), "Stations, Games and Favourites tabs");
+        List<MediaBrowser.MediaItem> games = children(tabs.get(1).getMediaId());
         Set<String> stationIds = new HashSet<>();
         for (MediaBrowser.MediaItem game : games) {
             check(game.isBrowsable(), "Browsable game " + game.getMediaId());
@@ -171,7 +172,7 @@ public final class RadioSmokeTest extends Instrumentation {
         Set<String> expected = new HashSet<>(catalog.discovery.availableStationIds());
         expected.removeIf(id -> catalog.excluded(catalog.station(id)));
         check(stationIds.equals(expected), "Browse includes only playable, non-excluded stations");
-        for (MediaBrowser.MediaItem station : children(tabs.get(1).getMediaId())) {
+        for (MediaBrowser.MediaItem station : children(tabs.get(2).getMediaId())) {
             check(stationIds.contains(RadioLibrary.stationId(station.getMediaId())), "Favourites contain only available sources");
         }
     }

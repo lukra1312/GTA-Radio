@@ -15,6 +15,8 @@ final class CarDial {
     /** Dials are prepared here because decoding artwork would stall the display. */
     static final ExecutorService PAINTER = Executors.newSingleThreadExecutor();
     private static Typeface pixelFont;
+    private static Bitmap scene;
+    private static String sceneGame;
 
     private CarDial() {}
 
@@ -27,7 +29,7 @@ final class CarDial {
                     Artwork.logo(context, station.logo()), station.darkLogo));
         }
         return new CarDialRenderer(game == null ? CarDialTheme.FAVOURITES : CarDialTheme.of(game.id), items,
-                game == null ? null : Artwork.bitmap(context, game.art(Artwork.coverScene(game))),
+                game == null ? null : scene(context, game),
                 game == null ? null : Artwork.logo(context, game.art("badge")), pixelFont(context), width, height, stable, square);
     }
 
@@ -44,6 +46,22 @@ final class CarDial {
         renderer(context, station.game, stations, size, size, null, true)
                 .draw(new Canvas(image), stations.indexOf(station), 0, null);
         return image;
+    }
+
+    /** A single station in its game's style, for grids in media apps. */
+    static Bitmap tile(Context context, Catalog.Station station, int size) {
+        Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        renderer(context, station.game, List.of(station), size, size, null, true).draw(new Canvas(image), 0, 0, null);
+        return image;
+    }
+
+    private static synchronized Bitmap scene(Context context, Catalog.Game game) {
+        // Grids ask for many tiles of the same game in a row.
+        if (scene == null || !game.id.equals(sceneGame)) {
+            scene = Artwork.bitmap(context, game.art(Artwork.coverScene(game)));
+            sceneGame = game.id;
+        }
+        return scene;
     }
 
     private static synchronized Typeface pixelFont(Context context) {

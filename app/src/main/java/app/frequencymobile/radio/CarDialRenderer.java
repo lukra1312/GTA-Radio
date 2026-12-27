@@ -69,7 +69,8 @@ final class CarDialRenderer {
         unit = portrait ? Math.min(area.width() * .8f, area.height() * .6f) : area.height();
         ringHeight = portrait ? Math.min(area.height() * .74f, area.width() * 1.4f) : area.height();
         centreY = area.top + area.height() * (portrait ? wheel ? .57f : .49f : square || wheel ? .5f : .45f);
-        cardSize = square ? area.width() * (wheel ? .42f : .56f)
+        boolean tile = square && items.size() == 1;
+        cardSize = tile ? area.width() * .8f : square ? area.width() * (wheel ? .42f : .56f)
                 : portrait ? Math.min(area.width() * (wheel ? .4f : .56f), area.height() * .42f)
                 : Math.min(area.height() * (wheel ? .36f : .56f), area.width() * (wheel ? .3f : .36f));
         ringX = wheel ? new float[Math.max(1, items.size())] : null;
@@ -313,7 +314,8 @@ final class CarDialRenderer {
     private void drawWheel(Canvas canvas, float position) {
         float icon = ringIcon();
         int count = items.size();
-        for (int i = 0; i < count; i++) {
+        // A tile for a single station needs no ring.
+        for (int i = 0; i < count && !(square && count == 1); i++) {
             float distance = Math.abs(CarDialMotion.offset(i, position, count));
             float focus = Math.max(0, 1 - distance);
             float size = icon * (1 + .22f * focus);

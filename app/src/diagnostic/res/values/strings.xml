@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">GTA Radio Diagnostics</string>
+    <string name="app_name">GTA Dial</string>
+    <color name="launcher_background">#00606b</color>
 </resources>

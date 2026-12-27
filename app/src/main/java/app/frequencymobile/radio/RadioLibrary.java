@@ -16,6 +16,8 @@ import java.util.Set;
 final class RadioLibrary {
     static final String ROOT = "root";
     static final String GAMES = "games";
+    /** Stations of the game that is playing, so that they are one tap away. */
+    static final String CURRENT = "current";
     static final String FAVOURITES = "favourites";
     static final String GAME_PREFIX = "game:";
     private static final String FAVOURITE_PREFIX = "favourite:";
@@ -38,6 +40,7 @@ final class RadioLibrary {
 
     MediaItem item(String id) {
         if (ROOT.equals(id)) return folder(id, context.getString(R.string.app_name));
+        if (CURRENT.equals(id)) return folder(id, context.getString(R.string.car_stations));
         if (GAMES.equals(id)) return folder(id, context.getString(R.string.car_games));
         if (FAVOURITES.equals(id)) return folder(id, context.getString(R.string.car_favourites));
         if (id.startsWith(GAME_PREFIX)) {
@@ -51,7 +54,8 @@ final class RadioLibrary {
     }
 
     List<MediaItem> children(String id, Set<String> favourites) {
-        if (ROOT.equals(id)) return ImmutableList.of(item(GAMES), item(FAVOURITES));
+        if (ROOT.equals(id)) return ImmutableList.of(item(CURRENT), item(GAMES), item(FAVOURITES));
+        if (CURRENT.equals(id)) return stationItems(catalog.availableStations(currentGame().stations), false);
         if (GAMES.equals(id)) {
             List<MediaItem> games = new ArrayList<>();
             for (Catalog.Game game : catalog.availableGames()) {
@@ -68,6 +72,12 @@ final class RadioLibrary {
         }
         Catalog.Game game = game(id);
         return game == null ? null : stationItems(catalog.availableStations(game.stations), false);
+    }
+
+    private Catalog.Game currentGame() {
+        Catalog.Station station = catalog.preferredStation(context.getSharedPreferences(RadioService.PREFS,
+                Context.MODE_PRIVATE).getString(RadioService.STATION_ID, Catalog.DEFAULT_STATION));
+        return (station != null ? station : catalog.station(Catalog.DEFAULT_STATION)).game;
     }
 
     List<MediaItem> search(String query) {
@@ -132,7 +142,7 @@ final class RadioLibrary {
 
     private MediaItem stationItem(Catalog.Station station, boolean showGame, boolean fromFavourites) {
         var metadata = new MediaMetadata.Builder().setTitle(station.name)
-                .setArtworkUri(RadioArtworkProvider.stationUri(context, station))
+                .setArtworkUri(RadioArtworkProvider.tileUri(context, station))
                 .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
                 .setIsBrowsable(false).setIsPlayable(true);
         if (showGame) metadata.setArtist(station.game.name).setAlbumTitle(station.game.name);

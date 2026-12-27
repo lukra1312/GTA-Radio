@@ -71,6 +71,7 @@ public final class RadioService extends MediaLibraryService {
     static final String PLAYBACK_REPORT = "playback_report";
     static final SessionCommand SHUFFLE = new SessionCommand("radio.shuffle_station", Bundle.EMPTY);
     static final SessionCommand PLAY_RECORDING = new SessionCommand("radio.play_recording", Bundle.EMPTY);
+    private static final SessionCommand NEXT_GAME = new SessionCommand("radio.next_game", Bundle.EMPTY);
     private static final SessionCommand FAVOURITE = new SessionCommand("radio.toggle_favourite", Bundle.EMPTY);
     private static final int TUNING_FADE_MS = 120;
     private static final long STATION_TIMEOUT_MS = 17_000;
@@ -241,6 +242,7 @@ public final class RadioService extends MediaLibraryService {
     private final Object carUse = new Object();
     private final Set<MediaSession.ControllerInfo> carControllers = new HashSet<>();
     private final Map<String, List<String>> browseSizes = new HashMap<>();
+    private final Map<Catalog.Game, Catalog.Station> lastStations = new HashMap<>();
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener = (prefs, key) -> {
         if (StationExclusions.KEY.equals(key)) {
             shuffleQueue.clear();
@@ -391,7 +393,10 @@ public final class RadioService extends MediaLibraryService {
                         }
                     }
                 }
-                if (session != null && events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) updateCarButtons();
+                if (session != null && events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+                    updateCarButtons();
+                    notifyBrowseSize(RadioLibrary.CURRENT);
+                }
             }
         });
 
@@ -452,6 +457,7 @@ public final class RadioService extends MediaLibraryService {
                 }
             }
         }
+        notifyBrowseSize(RadioLibrary.CURRENT);
         notifyBrowseSize(RadioLibrary.GAMES);
         notifyBrowseSize(RadioLibrary.FAVOURITES);
         for (Catalog.Game game : catalog.games) notifyBrowseSize(RadioLibrary.GAME_PREFIX + game.id);
@@ -633,6 +639,9 @@ public final class RadioService extends MediaLibraryService {
         if (!catalog.available(station)) return ImmutableList.of();
         boolean saved = favourites().contains(station.id);
         return ImmutableList.of(
+                new CommandButton.Builder(CommandButton.ICON_UNDEFINED).setCustomIconResId(R.drawable.ic_dial_game)
+                        .setSessionCommand(NEXT_GAME).setDisplayName(getString(R.string.car_next_game))
+                        .setSlots(CommandButton.SLOT_OVERFLOW).build(),
                 new CommandButton.Builder(CommandButton.ICON_SHUFFLE_ON).setSessionCommand(SHUFFLE)
                         .setDisplayName(getString(switch (shuffleScope()) {
                             case ALL -> R.string.car_shuffle;
@@ -741,6 +750,7 @@ public final class RadioService extends MediaLibraryService {
         tuneStartedAt = SystemClock.elapsedRealtime();
         tuneBufferState = adjacentAudio.setStation(makeItem(station, stationUri(station, source)), position, exact);
         playbackDiagnostics.record(station.id, "Tune requested · " + tuneBufferState);
+        lastStations.put(station.game, station);
         preferences.edit().putString(STATION_ID, station.id).apply();
     }
 
@@ -846,6 +856,25 @@ public final class RadioService extends MediaLibraryService {
         List<Catalog.Station> stations = favouritesPlayback()
                 ? catalog.favouriteStations(favourites()) : adjacent.game.stations;
         startStationSearch(stations, adjacent, direction, Collections.emptyList());
+    }
+
+    /** Moves on to the next game, at the station last heard there. */
+    private boolean nextGame() {
+        Catalog.Station station = current();
+        int games = catalog.games.size();
+        int origin = station == null ? -1 : catalog.games.indexOf(station.game);
+        for (int offset = 1; offset < games; offset++) {
+            Catalog.Game game = catalog.games.get(Math.floorMod(origin + offset, games));
+            Catalog.Station next = lastStations.get(game);
+            if (!eligibleForNavigation(next)) {
+                next = game.stations.stream().filter(this::eligibleForNavigation).findFirst().orElse(null);
+            }
+            if (next == null) continue;
+            setFavouritesPlayback(false);
+            startStationSearch(game.stations, next, 1, Collections.emptyList());
+            return true;
+        }
+        return false;
     }
 
     private boolean shuffle() {
@@ -1152,8 +1181,6 @@ public final class RadioService extends MediaLibraryService {
         @Override public void seekToNextMediaItem() { step(1); }
         @Override public void seekToPrevious() { step(-1); }
         @Override public void seekToPreviousMediaItem() { step(-1); }
-        @Override public long getDuration() { return C.TIME_UNSET; }
-        @Override public long getContentDuration() { return C.TIME_UNSET; }
         @Override public boolean isCurrentMediaItemSeekable() { return false; }
         @Override public void stop() {
             pausedStation = null;
@@ -1194,7 +1221,7 @@ public final class RadioService extends MediaLibraryService {
                 return MediaSession.ConnectionResult.reject();
             }
             if (notification || car) {
-                commands.add(SHUFFLE).add(FAVOURITE);
+                commands.add(SHUFFLE).add(FAVOURITE).add(NEXT_GAME);
                 result.setAvailablePlayerCommands(session.getPlayer().getAvailableCommands().buildUpon()
                         .remove(Player.COMMAND_GET_TIMELINE).build());
             }
@@ -1211,7 +1238,7 @@ public final class RadioService extends MediaLibraryService {
             style.putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE,
                     MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM);
             style.putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE,
-                    MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM);
+                    MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM);
             LibraryParams rootParams = new LibraryParams.Builder().setExtras(style).build();
             // Legacy MediaBrowser hosts synchronously wait for the root future on the
             // service looper. Never post its completion back to that looper.
@@ -1346,6 +1373,8 @@ public final class RadioService extends MediaLibraryService {
                 step(direction);
             } else if (SHUFFLE.equals(command)) {
                 if (!shuffle()) return Futures.immediateFuture(new SessionResult(SessionError.ERROR_BAD_VALUE));
+            } else if (NEXT_GAME.equals(command)) {
+                if (!nextGame()) return Futures.immediateFuture(new SessionResult(SessionError.ERROR_BAD_VALUE));
             } else if (FAVOURITE.equals(command)) {
                 Catalog.Station station = current();
                 if (!catalog.available(station)) return Futures.immediateFuture(new SessionResult(SessionError.ERROR_BAD_VALUE));
