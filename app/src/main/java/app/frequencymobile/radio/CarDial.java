@@ -18,15 +18,17 @@ final class CarDial {
 
     private CarDial() {}
 
+    /** @param game null for the favourites, which come from several games */
     static CarDialRenderer renderer(Context context, Catalog.Game game, List<Catalog.Station> stations,
                                     int width, int height, Rect stable, boolean square) {
         List<CarDialRenderer.Item> items = new ArrayList<>(stations.size());
         for (Catalog.Station station : stations) {
-            items.add(new CarDialRenderer.Item(station.name, Artwork.logo(context, station.logo()), station.darkLogo));
+            items.add(new CarDialRenderer.Item(station.name, game == null ? station.game.name : null,
+                    Artwork.logo(context, station.logo()), station.darkLogo));
         }
-        return new CarDialRenderer(CarDialTheme.of(game.id), items,
-                Artwork.bitmap(context, game.art(Artwork.coverScene(game))),
-                Artwork.logo(context, game.art("badge")), pixelFont(context), width, height, stable, square);
+        return new CarDialRenderer(game == null ? CarDialTheme.FAVOURITES : CarDialTheme.of(game.id), items,
+                game == null ? null : Artwork.bitmap(context, game.art(Artwork.coverScene(game))),
+                game == null ? null : Artwork.logo(context, game.art("badge")), pixelFont(context), width, height, stable, square);
     }
 
     static Bitmap artwork(Context context, Catalog.Station station, int size) {

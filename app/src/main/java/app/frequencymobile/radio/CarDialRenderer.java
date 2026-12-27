@@ -18,7 +18,8 @@ import java.util.Random;
 
 /** Draws one game's station dial. Used on the car display and for square media artwork. */
 final class CarDialRenderer {
-    record Item(String name, Bitmap logo, boolean darkLogo) {}
+    /** @param detail extra line under the name, or null */
+    record Item(String name, String detail, Bitmap logo, boolean darkLogo) {}
 
     private record Slot(int index, float offset, float x, float y, float size) {}
 
@@ -119,7 +120,9 @@ final class CarDialRenderer {
             float base = wheel ? centreY + cardSize * .5f + height * .02f
                     : portrait ? centreY + cardSize * .5f + height * .2f : area.top + height * .895f;
             label(canvas, current.name, base, size, 0xffffffff);
-            label(canvas, status, base + height * (wheel ? .055f : .07f), height * .044f,
+            String line = current.detail == null ? status
+                    : status == null || status.isEmpty() ? current.detail : current.detail + " · " + status;
+            label(canvas, line, base + height * (wheel ? .055f : .07f), height * .044f,
                     theme == CarDialTheme.LONDON ? theme.second : theme.accent);
         }
     }
@@ -368,7 +371,12 @@ final class CarDialRenderer {
     }
 
     private void drawBadge(Canvas canvas) {
-        if (badge == null || square) return;
+        if (square) return;
+        if (theme == CarDialTheme.FAVOURITES) {
+            drawHeart(canvas);
+            return;
+        }
+        if (badge == null) return;
         if (portrait) {
             float top = area.height() * .02f;
             float fit = Math.min(area.height() * .13f / badge.getHeight(), area.width() * .42f / badge.getWidth());
@@ -384,6 +392,22 @@ final class CarDialRenderer {
                 area.top + pad + badge.getHeight() * scale);
         image.setAlpha(255);
         canvas.drawBitmap(badge, null, box, image);
+    }
+
+    private void drawHeart(Canvas canvas) {
+        float side = Math.min(area.width() * .13f, area.height() * (portrait ? .06f : .09f));
+        float pad = area.height() * .025f;
+        int save = canvas.save();
+        canvas.translate(portrait ? centreX : area.left + pad + side * 1.1f,
+                area.top + pad + side * (portrait ? 1.4f : 1.1f));
+        // A square standing on its corner with a circle on each upper edge.
+        canvas.rotate(45);
+        float half = side / 2;
+        fill.setColor(theme.accent);
+        canvas.drawRect(-half, -half, half, half, fill);
+        canvas.drawCircle(-half, 0, half, fill);
+        canvas.drawCircle(0, -half, half, fill);
+        canvas.restoreToCount(save);
     }
 
     private void label(Canvas canvas, String value, float baseline, float size, int color) {

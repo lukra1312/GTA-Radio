@@ -1395,24 +1395,32 @@ public final class MainActivity extends Activity {
         }
 
         private void makeDial() {
-            dialView = new DialView(MainActivity.this, catalog, new DialView.Host() {
-                @Override public void tune(Catalog.Station station) { MainActivity.this.tune(station); }
+            dialView = new DialView(MainActivity.this, catalog, preferences, new DialView.Host() {
+                @Override public void tune(Catalog.Station station, boolean fromFavourites) {
+                    MainActivity.this.tune(station, fromFavourites);
+                }
                 @Override public void togglePlayback() { MainActivity.this.togglePlayback(play); }
                 @Override public void chooseRecording(Catalog.Station station) {
                     showRecordingPicker(station, preferences.getBoolean(RadioService.FAVOURITES_PLAYBACK, false));
                 }
                 @Override public void onCentred(Catalog.Station station) { updateFavouriteKey(station); }
-                @Override public void onGameShown(Catalog.Game game) { colourDialKeys(game); }
+                @Override public void onDialShown(String dialId) { colourDialKeys(dialId); }
             });
             LinearLayout keys = horizontal();
             shuffleButton = new ShuffleButton(new RadioGraphic(MainActivity.this, SHUFFLE, Color.WHITE, 22),
                     MATCH, 0, 14, 0);
             addDialKey(keys, shuffleButton, 1);
-            addDialKey(keys, radioKey(PREVIOUS, "Previous station", () -> stepDial(-1), 22), 1);
+            addDialKey(keys, radioKey(PREVIOUS, "Previous station", () -> dialView.step(-1), 22), 1);
             setRadioKey(play, "Play", () -> dialView.playPause());
             addDialKey(keys, play, 1.4f);
-            addDialKey(keys, radioKey(NEXT, "Next station", () -> stepDial(1), 22), 1);
+            addDialKey(keys, radioKey(NEXT, "Next station", () -> dialView.step(1), 22), 1);
             setRadioKey(favourite, "Favourite", () -> toggleFavourite(dialView.centred()));
+            favourite.setOnLongClickListener(view -> {
+                if (!dialView.toggleFavourites()) {
+                    Toast.makeText(MainActivity.this, R.string.dial_no_favourites, Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            });
             addDialKey(keys, favourite, 1);
             addDialKey(keys, radioKey(SETTINGS, "Settings", MainActivity.this::showRadioSettings, 21), 1);
             container.addView(keys, new LinearLayout.LayoutParams(MATCH, dp(56)));
@@ -1425,18 +1433,12 @@ public final class MainActivity extends Activity {
             dialKeys.add(key);
         }
 
-        private void colourDialKeys(Catalog.Game game) {
-            CarDialTheme theme = CarDialTheme.of(game.id);
+        private void colourDialKeys(String dialId) {
+            CarDialTheme theme = CarDialTheme.of(dialId);
             for (View key : dialKeys) {
                 key.setBackground(withRipple(background(theme.shade & 0xffffff | 0xcc000000, 14,
                         theme.accent & 0xffffff | 0x99000000), 14));
             }
-        }
-
-        private void stepDial(int direction) {
-            // Favourites span several games, so the service picks the next one.
-            if (preferences.getBoolean(RadioService.FAVOURITES_PLAYBACK, false)) step(direction > 0);
-            else dialView.step(direction);
         }
 
         private LinearLayout fullDisplay() {

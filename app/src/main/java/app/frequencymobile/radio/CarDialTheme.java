@@ -13,7 +13,9 @@ enum CarDialTheme {
     GTA4("iv", Layout.STRIP, Pattern.NONE, Type.THIN, 0xfff2f2f2, 0xff8d9498, 0xff0c0e10, 0xff1a1d20, 0xffc9cdd0),
     CHINATOWN("ctw", Layout.FAN, Pattern.HALFTONE, Type.CONDENSED, 0xffff6a21, 0xff000000, 0xff0c2a1d, 0xff17442f, 0xfff1e2b8),
     GTA5("v", Layout.WHEEL, Pattern.NONE, Type.CONDENSED, 0xff9bdc9f, 0xffffffff, 0xff0b0d10, 0xff20262b, 0xffd2dad6),
-    GTA6("vi", Layout.COVERS, Pattern.GLOW, Type.HEAVY, 0xffff7cc8, 0xffffb35c, 0xff1b0d33, 0xff33204f, 0xfff5d8e8);
+    GTA6("vi", Layout.COVERS, Pattern.GLOW, Type.HEAVY, 0xffff7cc8, 0xffffb35c, 0xff1b0d33, 0xff33204f, 0xfff5d8e8),
+    /** Stations saved from any game. */
+    FAVOURITES(DialSelection.FAVOURITES, Layout.COVERS, Pattern.GLOW, Type.HEAVY, 0xffff5d6c, 0xffffb547, 0xff17100f, 0xff33211f, 0xfff6e3d2);
 
     /** Arrangement of the neighbouring stations around the current one. */
     enum Layout { ROW, DISCS, PANELS, COVERS, FAN, STRIP, WHEEL }

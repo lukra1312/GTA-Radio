@@ -24,7 +24,7 @@ enum NowPlayingSkin {
         for (NowPlayingSkin skin : values()) {
             if (skin.value.equals(saved)) return skin;
         }
-        return prefs.contains(LEGACY_RETRO_KEY) ? (prefs.getBoolean(LEGACY_RETRO_KEY, true) ? RETRO : MODERN) : SYNTHPOP;
+        return prefs.contains(LEGACY_RETRO_KEY) ? (prefs.getBoolean(LEGACY_RETRO_KEY, true) ? RETRO : MODERN) : DIAL;
     }
 
     void save(SharedPreferences prefs) {

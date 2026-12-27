@@ -41,6 +41,7 @@ If the icon is missing, open **Android Auto → Customize launcher** on your pho
 **GTA Radio Dial** is a second entry in the Android Auto launcher. It shows the current station in the middle with its neighbours beside or behind it, styled for each game.
 
 - Swipe left or right to change station, or tap a neighbour. Swipe up or down to change game.
+- **Favourites** from all games share a dial of their own, next to the games. The heart button opens it; on the phone, hold the heart.
 - Tap the station in the middle to pause or play.
 - The buttons do the same: game, previous, play/pause, next.
 

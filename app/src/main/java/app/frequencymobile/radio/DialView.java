@@ -3,6 +3,7 @@ package app.frequencymobile.radio;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.os.SystemClock;
@@ -14,16 +15,18 @@ import java.util.List;
 /** Full-screen station dial on the phone, drawn like the one on the car display. */
 final class DialView extends View {
     interface Host {
-        void tune(Catalog.Station station);
+        void tune(Catalog.Station station, boolean fromFavourites);
         void togglePlayback();
         void chooseRecording(Catalog.Station station);
         void onCentred(Catalog.Station station);
-        void onGameShown(Catalog.Game game);
+        /** @param dialId a game or {@link DialSelection#FAVOURITES} */
+        void onDialShown(String dialId);
     }
 
     private static final long TUNE_DELAY_MS = 400;
 
     private final Catalog catalog;
+    private final SharedPreferences preferences;
     private final Host host;
     private final GestureDetector gestures;
     private final Rect safeArea = new Rect();
@@ -33,15 +36,16 @@ final class DialView extends View {
     private DialSelection selection;
     private CarDialRenderer renderer;
     private Catalog.Station playing, reported;
-    private Catalog.Game reportedGame;
+    private String reportedDial;
     private String status = "";
     private boolean requested, userTuning;
     private int request;
     private long lastFrameAt;
 
-    DialView(Context context, Catalog catalog, Host host) {
+    DialView(Context context, Catalog catalog, SharedPreferences preferences, Host host) {
         super(context);
         this.catalog = catalog;
+        this.preferences = preferences;
         this.host = host;
         gestures = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent event) { return true; }
@@ -100,10 +104,12 @@ final class DialView extends View {
         this.status = !status.equals(station.game.name) ? status
                 : getContext().getString(requested ? R.string.car_dial_on_air : R.string.car_dial_paused);
         if (selection == null) {
-            selection = new DialSelection(catalog, station);
+            selection = new DialSelection(catalog, preferences, station);
             schedulePrepare();
-        } else if (selection.follow(station, started, userTuning)) {
-            schedulePrepare();
+        } else {
+            // Favourites may have been added or removed since.
+            boolean refreshed = selection.refresh(station);
+            if (selection.follow(station, started, userTuning) || refreshed) schedulePrepare();
         }
         report();
         invalidate();
@@ -118,13 +124,22 @@ final class DialView extends View {
 
     void playPause() {
         Catalog.Station centred = centred();
-        if (centred == null || centred == playing) {
+        if (centred == null || (centred == playing && (requested || !selection.differsFromPlayback()))) {
             removeCallbacks(tuneCentred);
             userTuning = false;
             host.togglePlayback();
         } else {
             tuneCentred(true);
         }
+    }
+
+    /** @return false when there are no favourites to show */
+    boolean toggleFavourites() {
+        if (selection == null || !selection.toggleFavourites(playing)) return false;
+        beginTuning();
+        schedulePrepare();
+        report();
+        return true;
     }
 
     private void beginTuning() {
@@ -148,8 +163,8 @@ final class DialView extends View {
         userTuning = false;
         Catalog.Station centred = centred();
         // Browsing while paused stays silent until the station is tapped.
-        if (centred == null || (!play && !requested) || (centred == playing && requested)) return;
-        host.tune(centred);
+        if (centred == null || (!play && !requested) || (centred == playing && requested && !selection.differsFromPlayback())) return;
+        host.tune(centred, selection.favourites());
     }
 
     private int stationAt(MotionEvent event) {
@@ -160,9 +175,9 @@ final class DialView extends View {
     private void report() {
         if (selection == null) return;
         Catalog.Station centred = centred();
-        if (selection.game() != reportedGame) {
-            reportedGame = selection.game();
-            host.onGameShown(reportedGame);
+        if (!selection.id().equals(reportedDial)) {
+            reportedDial = selection.id();
+            host.onDialShown(reportedDial);
         }
         if (centred == null) return;
         String shown = centred == playing ? status : "";
@@ -245,7 +260,7 @@ final class DialView extends View {
         Catalog.Station centred = selection.centred();
         renderer.draw(canvas, selection.motion.position(), selection.shift(), centred == playing ? status : "");
         // The buttons change with the station, which must not happen in the middle of a draw pass.
-        if (centred != reported || selection.game() != reportedGame) post(this::report);
+        if (centred != reported || !selection.id().equals(reportedDial)) post(this::report);
         if (moving) {
             postInvalidateOnAnimation();
         } else if (userTuning) {

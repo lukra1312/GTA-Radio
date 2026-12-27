@@ -15,6 +15,7 @@ import android.view.Surface;
 import androidx.annotation.NonNull;
 import androidx.car.app.AppManager;
 import androidx.car.app.CarContext;
+import androidx.car.app.CarToast;
 import androidx.car.app.Screen;
 import androidx.car.app.SurfaceCallback;
 import androidx.car.app.SurfaceContainer;
@@ -41,11 +42,15 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
 
     private final Context app;
     private final Catalog catalog;
+    private final SharedPreferences preferences;
     private final DialSelection selection;
     private final CarDialMotion motion;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tuneCentred = () -> tuneCentred(false);
     private final Runnable catalogListener = () -> handler.post(this::refresh);
+    private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener = (prefs, key) -> {
+        if (RadioService.FAVOURITES_KEY.equals(key) || StationExclusions.KEY.equals(key)) refresh();
+    };
     private final Choreographer.FrameCallback frame = this::frame;
     private final Player.Listener playerListener = new Player.Listener() {
         @Override public void onEvents(@NonNull Player player, @NonNull Player.Events events) {
@@ -72,8 +77,8 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         super(context);
         app = context.getApplicationContext();
         catalog = Catalog.get(app);
-        SharedPreferences preferences = app.getSharedPreferences(RadioService.PREFS, Context.MODE_PRIVATE);
-        selection = new DialSelection(catalog,
+        preferences = app.getSharedPreferences(RadioService.PREFS, Context.MODE_PRIVATE);
+        selection = new DialSelection(catalog, preferences,
                 catalog.station(preferences.getString(RadioService.STATION_ID, Catalog.DEFAULT_STATION)));
         motion = selection.motion;
         getLifecycle().addObserver(this);
@@ -85,6 +90,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         getCarContext().getCarService(AppManager.class).setSurfaceCallback(this);
         catalog.discovery.setInUse(this, true);
         catalog.discovery.addDiscoveryListener(catalogListener);
+        preferences.registerOnSharedPreferenceChangeListener(preferenceListener);
         catalog.discovery.localCatalogue().addListener(this::refresh, handler::post);
         ListenableFuture<MediaController> request = new MediaController.Builder(app,
                 new SessionToken(app, new ComponentName(app, RadioService.class)))
@@ -116,6 +122,7 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         handler.removeCallbacksAndMessages(null);
         Choreographer.getInstance().removeFrameCallback(frame);
         catalog.discovery.removeDiscoveryListener(catalogListener);
+        preferences.unregisterOnSharedPreferenceChangeListener(preferenceListener);
         catalog.discovery.setInUse(this, false);
         if (controller != null) controller.removeListener(playerListener);
         if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
@@ -134,7 +141,8 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
                 .build();
         // Without the pan action the host delivers no swipes.
         return new NavigationTemplate.Builder().setActionStrip(buttons)
-                .setMapActionStrip(new ActionStrip.Builder().addAction(Action.PAN).build()).build();
+                .setMapActionStrip(new ActionStrip.Builder().addAction(Action.PAN)
+                        .addAction(button(R.drawable.ic_dial_favourites, this::toggleFavourites)).build()).build();
     }
 
     private Action button(int icon, Runnable action) {
@@ -239,6 +247,16 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         paint();
     }
 
+    private void toggleFavourites() {
+        if (!selection.toggleFavourites(playingStation())) {
+            CarToast.makeText(getCarContext(), R.string.dial_no_favourites, CarToast.LENGTH_SHORT).show();
+            return;
+        }
+        handler.removeCallbacks(tuneCentred);
+        userTuning = true;
+        paint();
+    }
+
     /** Picks up stations found, excluded or restored on the phone. */
     private void refresh() {
         if (!destroyed && selection.refresh(playingStation())) paint();
@@ -261,9 +279,10 @@ final class CarDialScreen extends Screen implements SurfaceCallback, DefaultLife
         Catalog.Station station = selection.centred();
         // Browsing while paused stays silent until the driver taps the station or presses play.
         if (station == null || controller == null || (!play && !controller.getPlayWhenReady())) return;
-        if (station == playingStation() && controller.getPlayWhenReady()) return;
+        if (station == playingStation() && controller.getPlayWhenReady() && !selection.differsFromPlayback()) return;
         Bundle arguments = new Bundle();
         arguments.putString(RadioService.STATION_ID, station.id);
+        arguments.putBoolean(RadioService.FAVOURITES_PLAYBACK, selection.favourites());
         controller.sendCustomCommand(new SessionCommand(RadioService.TUNE, Bundle.EMPTY), arguments);
     }
 

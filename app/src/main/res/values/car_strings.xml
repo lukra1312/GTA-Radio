@@ -13,4 +13,5 @@
     <string name="car_dial_paused">Tap the station to play</string>
     <string name="car_dial_failed">No signal. Tap to retry</string>
     <string name="car_dial_empty">Scan for radios on your phone first</string>
+    <string name="dial_no_favourites">Save stations with the heart first</string>
 </resources>
