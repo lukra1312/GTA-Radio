@@ -39,11 +39,16 @@ final class CarDial {
         return minutes == 0 ? status : status + " · " + context.getString(R.string.buffer_status, minutes);
     }
 
-    static Bitmap artwork(Context context, Catalog.Station station, int size) {
-        List<Catalog.Station> stations = Catalog.get(context).availableStations(station.game.stations);
+    /** @param favourites shows the neighbours among the favourites instead of the station's game */
+    static Bitmap artwork(Context context, Catalog.Station station, boolean favourites, int size) {
+        Catalog catalog = Catalog.get(context);
+        List<Catalog.Station> stations = catalog.availableStations(favourites
+                ? catalog.favouriteStations(context.getSharedPreferences(RadioService.PREFS, Context.MODE_PRIVATE)
+                        .getStringSet(RadioService.FAVOURITES_KEY, java.util.Collections.emptySet()))
+                : station.game.stations);
         if (!stations.contains(station)) stations = List.of(station);
         Bitmap image = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        renderer(context, station.game, stations, size, size, null, true)
+        renderer(context, favourites ? null : station.game, stations, size, size, null, true)
                 .draw(new Canvas(image), stations.indexOf(station), 0, null);
         return image;
     }

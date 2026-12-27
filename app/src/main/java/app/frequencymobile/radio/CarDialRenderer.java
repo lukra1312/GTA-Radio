@@ -70,7 +70,7 @@ final class CarDialRenderer {
         ringHeight = portrait ? Math.min(area.height() * .74f, area.width() * 1.4f) : area.height();
         centreY = area.top + area.height() * (portrait ? wheel ? .57f : .49f : square || wheel ? .5f : .45f);
         boolean tile = square && items.size() == 1;
-        cardSize = tile ? area.width() * .8f : square ? area.width() * (wheel ? .42f : .56f)
+        cardSize = tile ? area.width() * .8f : square ? area.width() * (wheel ? .42f : .47f)
                 : portrait ? Math.min(area.width() * (wheel ? .4f : .56f), area.height() * .42f)
                 : Math.min(area.height() * (wheel ? .36f : .56f), area.width() * (wheel ? .3f : .36f));
         ringX = wheel ? new float[Math.max(1, items.size())] : null;
@@ -132,7 +132,7 @@ final class CarDialRenderer {
 
     private void drawRow(Canvas canvas, float position) {
         int count = items.size();
-        int reach = square ? 2 : 4;
+        int reach = square ? 1 : 4;
         if (theme.layout == CarDialTheme.Layout.STRIP) drawStrip(canvas);
         // The furthest station goes first so that the current one ends up in front.
         List<Slot> order = new ArrayList<>();
@@ -151,6 +151,12 @@ final class CarDialRenderer {
         float distance = Math.abs(offset), side = Math.signum(offset);
         float near = Math.min(1, distance), far = Math.max(0, distance - 1);
         float scale, x, y = centreY;
+        if (square) {
+            // Covers are small on the car display: show both neighbours whole instead of cropping them.
+            float drop = theme.layout == CarDialTheme.Layout.FAN ? .04f * near : 0;
+            return new Slot(index, offset, centreX + side * near * .76f * cardSize, y + drop * cardSize,
+                    cardSize * (1 - .42f * near));
+        }
         switch (theme.layout) {
             case ROW -> {
                 scale = (1 - .36f * near) * (1 - .08f * far);
@@ -183,8 +189,8 @@ final class CarDialRenderer {
 
     private void drawCard(Canvas canvas, Slot slot, int reach) {
         float distance = Math.abs(slot.offset), near = Math.min(1, distance);
-        float opacity = Math.max(0, Math.min(1, reach + HALF - distance));
-        float dim = 1 - .5f * near;
+        float opacity = square ? 1 : Math.max(0, Math.min(1, reach + HALF - distance));
+        float dim = 1 - (square ? .1f : .5f) * near;
         Item item = items.get(slot.index);
         int save = canvas.save();
         canvas.translate(slot.x, slot.y);
@@ -246,7 +252,7 @@ final class CarDialRenderer {
                     canvas.drawCircle(0, 0, half, fill);
                     fill.setShader(null);
                 }
-                drawLogo(canvas, item, slot.size * .86f, opacity * (1 - .45f * near), near);
+                drawLogo(canvas, item, slot.size * .86f, opacity * (1 - (square ? .2f : .45f) * near), near);
             }
             default -> {
                 // Cover flow: neighbours turn towards the centre.

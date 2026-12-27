@@ -16,12 +16,15 @@ import android.util.Log;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 
 /** Serves bundled radio artwork to media hosts. */
 public final class RadioArtworkProvider extends ContentProvider {
     private static final int TILE_SIZE = 384;
     private static final int DIAL_SIZE = 640;
-    private record Tile(String asset, int background, Catalog.Station dial, boolean single) {}
+    /** Raise when the drawing changes, so that cars fetch the new artwork. */
+    private static final String STYLE = "2";
+    private record Tile(String asset, int background, Catalog.Station dial, String kind) {}
 
     static Uri gameUri(Context context, Catalog.Game game) {
         return uri(context).appendPath("games").appendPath(game.id).build();
@@ -33,12 +36,20 @@ public final class RadioArtworkProvider extends ContentProvider {
 
     /** The station's logo in the style of its game. */
     static Uri tileUri(Context context, Catalog.Station station) {
-        return uri(context).appendPath("tiles").appendPath(station.id).build();
+        return uri(context).appendPath("tiles").appendPath(station.id)
+                .appendQueryParameter("v", STYLE).build();
     }
 
     /** The station in the middle of its game's dial, with its neighbours beside it. */
     static Uri dialUri(Context context, Catalog.Station station) {
-        return uri(context).appendPath("dial").appendPath(station.id).build();
+        return uri(context).appendPath("dial").appendPath(station.id)
+                .appendQueryParameter("v", STYLE).build();
+    }
+
+    /** The same among the favourites. The address changes with them, because hosts keep artwork by address. */
+    static Uri favouritesDialUri(Context context, Catalog.Station station, Set<String> favourites) {
+        return uri(context).appendPath("favourites").appendPath(station.id)
+                .appendQueryParameter("v", STYLE + "-" + favourites.hashCode()).build();
     }
 
     private static Uri.Builder uri(Context context) {
@@ -65,16 +76,16 @@ public final class RadioArtworkProvider extends ContentProvider {
         Catalog catalog = Catalog.get(getContext());
         if ("stations".equals(parts.get(0))) {
             Catalog.Station station = catalog.station(parts.get(1));
-            return station == null ? null : new Tile(station.logo(), station.darkLogo ? 0xffc5cddb : 0xff1b2434, null, false);
+            return station == null ? null : new Tile(station.logo(), station.darkLogo ? 0xffc5cddb : 0xff1b2434, null, null);
         }
-        boolean single = "tiles".equals(parts.get(0));
-        if (single || "dial".equals(parts.get(0))) {
+        String kind = parts.get(0);
+        if ("tiles".equals(kind) || "dial".equals(kind) || "favourites".equals(kind)) {
             Catalog.Station station = catalog.station(parts.get(1));
-            return station == null ? null : new Tile(station.logo(), 0, station, single);
+            return station == null ? null : new Tile(station.logo(), 0, station, kind);
         }
         if ("games".equals(parts.get(0))) {
             for (Catalog.Game game : catalog.games) {
-                if (game.id.equals(parts.get(1))) return new Tile(game.art("badge"), 0xff1b2434, null, false);
+                if (game.id.equals(parts.get(1))) return new Tile(game.art("badge"), 0xff1b2434, null, null);
             }
         }
         return null;
@@ -84,8 +95,8 @@ public final class RadioArtworkProvider extends ContentProvider {
         // Media hosts can stretch rectangular source images to a square. Letterbox them here.
         try (var output = new ParcelFileDescriptor.AutoCloseOutputStream(descriptor)) {
             if (tile.dial() != null) {
-                Bitmap image = tile.single() ? CarDial.tile(getContext(), tile.dial(), TILE_SIZE)
-                        : CarDial.artwork(getContext(), tile.dial(), DIAL_SIZE);
+                Bitmap image = "tiles".equals(tile.kind()) ? CarDial.tile(getContext(), tile.dial(), TILE_SIZE)
+                        : CarDial.artwork(getContext(), tile.dial(), "favourites".equals(tile.kind()), DIAL_SIZE);
                 image.compress(Bitmap.CompressFormat.JPEG, 92, output);
                 image.recycle();
                 return;
