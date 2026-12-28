@@ -16,6 +16,7 @@ final class AheadLoadControl extends DefaultLoadControl {
     private volatile long tunedAt = SystemClock.elapsedRealtime();
     private volatile boolean anyNetwork, forTheRoad;
     private final BooleanSupplier metered;
+    private final long maxBytes = BufferAhead.maxBytes(Runtime.getRuntime().maxMemory());
     private boolean loadingAhead, networkMetered = true;
     private long networkCheckedAt = Long.MIN_VALUE / 2;
 
@@ -50,7 +51,7 @@ final class AheadLoadControl extends DefaultLoadControl {
         boolean road = forTheRoad;
         loadingAhead = (anyNetwork || !networkMetered) && BufferAhead.load(loadingAhead,
                 parameters.bufferedDurationUs / 1_000, road ? BufferAhead.SIXTY.targetMs : targetMs,
-                road ? BufferAhead.SETTLE_MS : now - tunedAt, getAllocator().getTotalBytesAllocated());
+                road ? BufferAhead.SETTLE_MS : now - tunedAt, getAllocator().getTotalBytesAllocated(), maxBytes);
         return regular || loadingAhead;
     }
 }

@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.net.ConnectivityManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.os.SystemClock;
 import android.util.Log;
 import androidx.annotation.OptIn;
@@ -291,6 +292,8 @@ public final class RadioService extends MediaLibraryService {
             notifyBrowseSize(RadioLibrary.GAMES);
             shuffleQueue.clear();
         } else if (CarCarousel.KEY.equals(key)) {
+            // Another tile count changes the artwork even if the stations keep their order.
+            browseSizes.remove(RadioLibrary.CURRENT);
             notifyBrowseSize(RadioLibrary.CURRENT);
         } else if (BufferAhead.KEY.equals(key) || AheadNetwork.KEY.equals(key)) {
             adjacentAudio.setBufferAhead(BufferAhead.selected(prefs), AheadNetwork.selected(prefs));
@@ -333,7 +336,8 @@ public final class RadioService extends MediaLibraryService {
         engine.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true);
         engine.setHandleAudioBecomingNoisy(true);
-        engine.setWakeMode(C.WAKE_MODE_LOCAL);
+        // Streaming and loading ahead also need the Wi-Fi awake while the display is off.
+        engine.setWakeMode(C.WAKE_MODE_NETWORK);
         engine.setRepeatMode(Player.REPEAT_MODE_ONE);
         tuningSound = new TuningSound(this);
         engine.addListener(new Player.Listener() {
@@ -634,6 +638,11 @@ public final class RadioService extends MediaLibraryService {
         long position = Math.floorMod(now, source.durationMs());
         targets.add(new AdjacentAudioBuffer.Target(
                 makeItem(station, stationUri(station, source)), position));
+    }
+
+    /** The package name alone is no proof: Media3 controllers state it themselves. */
+    private boolean ownController(MediaSession.ControllerInfo controller) {
+        return controller.getUid() == Process.myUid() && getPackageName().equals(controller.getPackageName());
     }
 
     private void notifyBrowseSize(String id) {
@@ -1236,7 +1245,7 @@ public final class RadioService extends MediaLibraryService {
             // Media3 publishes its platform playback buttons and queue through the notification controller.
             boolean notification = session.isMediaNotificationController(controller);
             boolean car = session.isAutoCompanionController(controller) && controller.isTrusted();
-            if (getPackageName().equals(controller.getPackageName())) {
+            if (ownController(controller)) {
                 commands.add(new SessionCommand(TUNE, Bundle.EMPTY)).add(STEP_STATION).add(SHUFFLE);
                 commands.add(PLAYBACK_DETAILS).add(PLAY_RECORDING).add(LOAD_AHEAD);
             } else if (!controller.isTrusted()) {
@@ -1346,7 +1355,7 @@ public final class RadioService extends MediaLibraryService {
 
         @Override public ListenableFuture<SessionResult> onCustomCommand(MediaSession session,
                 MediaSession.ControllerInfo controller, SessionCommand command, Bundle arguments) {
-            boolean appController = getPackageName().equals(controller.getPackageName());
+            boolean appController = ownController(controller);
             if (appController && PLAYBACK_DETAILS.equals(command)) {
                 Bundle extras = new Bundle();
                 extras.putString(PLAYBACK_REPORT,
