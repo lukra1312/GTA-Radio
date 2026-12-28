@@ -162,11 +162,6 @@
     <string name="shuffle_close">Zamknij</string>
     <string name="shuffle_close_hint">Zamknij wskazówkę</string>
     <string name="source_hold_hint">Przytrzymaj Odtwórz lub stację, aby wybrać inne źródło.</string>
-    <string name="skin_heading">Wygląd odtwarzacza</string>
-    <string name="skin_modern">Nowoczesny</string>
-    <string name="skin_retro">Klasyczne radio</string>
-    <string name="skin_synthpop">Synthpop</string>
-    <string name="skin_dial">GTA Dial</string>
     <string name="tuning_effect_heading">Dźwięk strojenia</string>
     <string name="tuning_random">Losowy</string>
     <string name="tuning_static">Szum</string>

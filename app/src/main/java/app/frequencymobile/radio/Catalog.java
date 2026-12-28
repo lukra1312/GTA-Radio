@@ -19,7 +19,6 @@ final class Catalog {
     static final class Game {
         final String id, name;
         final int year, color;
-        final List<String> artwork = new ArrayList<>();
         final List<Station> stations = new ArrayList<>();
 
         Game(JSONObject data) throws Exception {
@@ -27,8 +26,6 @@ final class Catalog {
             name = data.getString("short");
             year = data.getInt("year");
             color = Color.parseColor(data.getString("color"));
-            JSONArray slides = data.getJSONArray("artwork");
-            for (int i = 0; i < slides.length(); i++) artwork.add(slides.getString(i));
         }
 
         String art(String image) {

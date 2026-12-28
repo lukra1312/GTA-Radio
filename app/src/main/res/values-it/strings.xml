@@ -162,11 +162,6 @@
     <string name="shuffle_close">Chiudi</string>
     <string name="shuffle_close_hint">Chiudi suggerimento</string>
     <string name="source_hold_hint">Tieni premuto Riproduci o una stazione per scegliere un’altra fonte.</string>
-    <string name="skin_heading">Aspetto del lettore</string>
-    <string name="skin_modern">Moderno</string>
-    <string name="skin_retro">Radio classica</string>
-    <string name="skin_synthpop">Synthpop</string>
-    <string name="skin_dial">GTA Dial</string>
     <string name="tuning_effect_heading">Suono di sintonia</string>
     <string name="tuning_random">Casuale</string>
     <string name="tuning_static">Fruscio</string>

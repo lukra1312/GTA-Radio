@@ -162,11 +162,6 @@
     <string name="shuffle_close">Sluiten</string>
     <string name="shuffle_close_hint">Tip sluiten</string>
     <string name="source_hold_hint">Houd Afspelen of een zender ingedrukt om een andere bron te kiezen.</string>
-    <string name="skin_heading">Uiterlijk van de speler</string>
-    <string name="skin_modern">Modern</string>
-    <string name="skin_retro">Klassieke radio</string>
-    <string name="skin_synthpop">Synthpop</string>
-    <string name="skin_dial">GTA Dial</string>
     <string name="tuning_effect_heading">Afstemgeluid</string>
     <string name="tuning_random">Willekeurig</string>
     <string name="tuning_static">Ruis</string>
