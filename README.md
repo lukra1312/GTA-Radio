@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app/src/main/res/drawable-nodpi/radio_launcher_art.png" width="144" alt="GTA Radio icon">
+  <img src="app/src/main/res/drawable-nodpi/radio_launcher_art.webp" width="144" alt="GTA Radio icon">
 </p>
 
 # GTA Radio

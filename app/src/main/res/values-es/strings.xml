@@ -2,7 +2,6 @@
     <string name="shuffle_label">Aleatorio</string>
     <string name="settings">Ajustes</string>
     <string name="games">Juegos</string>
-    <string name="browse">Explorar</string>
     <string name="favourites">Favoritos</string>
     <string name="favourite">Favorito</string>
     <string name="choose_game">Elige un juego</string>
@@ -38,7 +37,6 @@
     <string name="saved_unavailable_hint">Las emisoras volverán cuando funcionen sus fuentes.</string>
     <string name="no_saved_hint">Toca el corazón de una emisora para guardarla aquí.</string>
     <string name="no_stations_for_game">No hay emisoras disponibles para este juego</string>
-    <string name="stations">Emisoras</string>
     <string name="excluded">Excluido</string>
     <string name="playing">En reproducción</string>
     <string name="restore_title">¿Restaurar %1$s?</string>
@@ -55,14 +53,12 @@
     <string name="find_radios_hint">Busca grabaciones reproducibles de tus emisoras.</string>
     <string name="no_radios">No se encontraron emisoras</string>
     <string name="stations_checked">%1$d de %2$d emisoras comprobadas</string>
-    <string name="choose_game_current">Elige un juego. Juego actual: %1$s</string>
     <string name="open_player">Abrir reproductor</string>
     <string name="open_player_station">Abrir reproductor: %1$s, %2$s</string>
     <string name="next_station">Emisora siguiente</string>
     <string name="previous_station">Emisora anterior</string>
     <string name="play">Reproducir</string>
     <string name="pause">Pausar</string>
-    <string name="close_game_picker">Cerrar selección de juego</string>
     <string name="shuffle_all_description">Aleatorio en todos los juegos. Mantén pulsado para ver opciones.</string>
     <string name="shuffle_game_description">Aleatorio en el juego actual. Mantén pulsado para ver opciones.</string>
     <string name="shuffle_favourites_description">Aleatorio en favoritos. Mantén pulsado para ver opciones.</string>
@@ -164,9 +160,6 @@
     <string name="shuffle_close_hint">Cerrar consejo</string>
     <string name="source_hold_hint">Mantén pulsado Reproducir o una emisora para elegir otra fuente.</string>
     <string name="skin_heading">Diseño del reproductor</string>
-    <string name="browse_layout_heading">Diseño del explorador</string>
-    <string name="browse_layout_gallery">Galería</string>
-    <string name="browse_layout_original">Original</string>
     <string name="skin_modern">Moderno</string>
     <string name="skin_retro">Radio clásica</string>
     <string name="skin_synthpop">Synthpop</string>

@@ -2,7 +2,6 @@
     <string name="shuffle_label">Casuale</string>
     <string name="settings">Impostazioni</string>
     <string name="games">Giochi</string>
-    <string name="browse">Esplora</string>
     <string name="favourites">Preferiti</string>
     <string name="favourite">Preferito</string>
     <string name="choose_game">Scegli un gioco</string>
@@ -38,7 +37,6 @@
     <string name="saved_unavailable_hint">Le stazioni torneranno quando le fonti funzioneranno.</string>
     <string name="no_saved_hint">Tocca il cuore di una stazione per salvarla qui.</string>
     <string name="no_stations_for_game">Nessuna stazione riproducibile per questo gioco</string>
-    <string name="stations">Stazioni</string>
     <string name="excluded">Escluso</string>
     <string name="playing">In riproduzione</string>
     <string name="restore_title">Ripristinare %1$s?</string>
@@ -55,14 +53,12 @@
     <string name="find_radios_hint">Cerca registrazioni riproducibili delle tue stazioni.</string>
     <string name="no_radios">Nessuna stazione trovata</string>
     <string name="stations_checked">%1$d stazioni controllate su %2$d</string>
-    <string name="choose_game_current">Scegli un gioco. Gioco attuale: %1$s</string>
     <string name="open_player">Apri lettore</string>
     <string name="open_player_station">Apri lettore: %1$s, %2$s</string>
     <string name="next_station">Stazione successiva</string>
     <string name="previous_station">Stazione precedente</string>
     <string name="play">Riproduci</string>
     <string name="pause">Pausa</string>
-    <string name="close_game_picker">Chiudi scelta del gioco</string>
     <string name="shuffle_all_description">Casuale su tutti i giochi. Tieni premuto per le opzioni.</string>
     <string name="shuffle_game_description">Casuale nel gioco attuale. Tieni premuto per le opzioni.</string>
     <string name="shuffle_favourites_description">Casuale nei preferiti. Tieni premuto per le opzioni.</string>
@@ -164,9 +160,6 @@
     <string name="shuffle_close_hint">Chiudi suggerimento</string>
     <string name="source_hold_hint">Tieni premuto Riproduci o una stazione per scegliere un’altra fonte.</string>
     <string name="skin_heading">Aspetto del lettore</string>
-    <string name="browse_layout_heading">Aspetto dell’elenco</string>
-    <string name="browse_layout_gallery">Galleria</string>
-    <string name="browse_layout_original">Originale</string>
     <string name="skin_modern">Moderno</string>
     <string name="skin_retro">Radio classica</string>
     <string name="skin_synthpop">Synthpop</string>

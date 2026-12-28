@@ -2,7 +2,6 @@
     <string name="shuffle_label">Zufall</string>
     <string name="settings">Einstellungen</string>
     <string name="games">Spiele</string>
-    <string name="browse">Übersicht</string>
     <string name="favourites">Favoriten</string>
     <string name="favourite">Favorit</string>
     <string name="choose_game">Spiel wählen</string>
@@ -38,7 +37,6 @@
     <string name="saved_unavailable_hint">Die Sender erscheinen wieder, sobald ihre Quellen funktionieren.</string>
     <string name="no_saved_hint">Tippe auf das Herz eines Senders, um ihn hier zu speichern.</string>
     <string name="no_stations_for_game">Keine abspielbaren Sender für dieses Spiel</string>
-    <string name="stations">Sender</string>
     <string name="excluded">Ausgeschlossen</string>
     <string name="playing">Läuft</string>
     <string name="restore_title">%1$s wieder abspielen?</string>
@@ -55,14 +53,12 @@
     <string name="find_radios_hint">Suche nach abspielbaren Aufnahmen deiner Radiosender.</string>
     <string name="no_radios">Keine Sender gefunden</string>
     <string name="stations_checked">%1$d von %2$d Sendern geprüft</string>
-    <string name="choose_game_current">Spiel wählen. Aktuelles Spiel: %1$s</string>
     <string name="open_player">Player öffnen</string>
     <string name="open_player_station">Player öffnen: %1$s, %2$s</string>
     <string name="next_station">Nächster Sender</string>
     <string name="previous_station">Vorheriger Sender</string>
     <string name="play">Abspielen</string>
     <string name="pause">Pause</string>
-    <string name="close_game_picker">Spielauswahl schließen</string>
     <string name="shuffle_all_description">Zufall über alle Spiele. Für Optionen lange drücken.</string>
     <string name="shuffle_game_description">Zufall im aktuellen Spiel. Für Optionen lange drücken.</string>
     <string name="shuffle_favourites_description">Zufall aus Favoriten. Für Optionen lange drücken.</string>
@@ -164,9 +160,6 @@
     <string name="shuffle_close_hint">Tipp schließen</string>
     <string name="source_hold_hint">Drücke Play oder einen Sender lange, um eine andere Quelle zu wählen.</string>
     <string name="skin_heading">Player-Design</string>
-    <string name="browse_layout_heading">Ansicht der Übersicht</string>
-    <string name="browse_layout_gallery">Galerie</string>
-    <string name="browse_layout_original">Original</string>
     <string name="skin_modern">Modern</string>
     <string name="skin_retro">Klassisches Radio</string>
     <string name="skin_synthpop">Synthpop</string>

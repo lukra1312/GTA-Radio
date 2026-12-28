@@ -8,6 +8,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.LruCache;
 import android.view.View;
@@ -17,11 +19,15 @@ import java.io.InputStream;
 import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 final class Artwork {
     private static final LruCache<String, Bitmap> LOGOS = new LruCache<>(20 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap value) { return value.getAllocationByteCount(); }
     };
+
+    private static final ExecutorService LOADER = Executors.newFixedThreadPool(2);
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private Artwork() {}
 
@@ -42,10 +48,24 @@ final class Artwork {
         return image;
     }
 
+    /** Hands over a logo on the main thread: at once if it is in memory, otherwise after decoding it elsewhere. */
+    static void load(Context context, String path, Consumer<Bitmap> ready) {
+        Bitmap image = LOGOS.get(path);
+        if (image != null) {
+            ready.accept(image);
+            return;
+        }
+        Context app = context.getApplicationContext();
+        LOADER.execute(() -> {
+            Bitmap decoded = logo(app, path);
+            if (decoded != null) MAIN.post(() -> ready.accept(decoded));
+        });
+    }
+
     static ImageView image(Context context, String path) {
         ImageView view = new ImageView(context);
         view.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        view.setImageBitmap(logo(context, path));
+        load(context, path, view::setImageBitmap);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return view;
     }

@@ -2,7 +2,6 @@
     <string name="shuffle_label">Losowo</string>
     <string name="settings">Ustawienia</string>
     <string name="games">Gry</string>
-    <string name="browse">Przeglądaj</string>
     <string name="favourites">Ulubione</string>
     <string name="favourite">Ulubiona</string>
     <string name="choose_game">Wybierz grę</string>
@@ -38,7 +37,6 @@
     <string name="saved_unavailable_hint">Stacje wrócą, gdy ich źródła zaczną działać.</string>
     <string name="no_saved_hint">Dotknij serca przy stacji, aby ją tu zapisać.</string>
     <string name="no_stations_for_game">Brak stacji do odtworzenia dla tej gry</string>
-    <string name="stations">Stacje</string>
     <string name="excluded">Wykluczone</string>
     <string name="playing">Gra</string>
     <string name="restore_title">Przywrócić %1$s?</string>
@@ -55,14 +53,12 @@
     <string name="find_radios_hint">Wyszukaj nagrania swoich stacji, które można odtworzyć.</string>
     <string name="no_radios">Nie znaleziono stacji</string>
     <string name="stations_checked">Sprawdzono %1$d z %2$d stacji</string>
-    <string name="choose_game_current">Wybierz grę. Bieżąca gra: %1$s</string>
     <string name="open_player">Otwórz odtwarzacz</string>
     <string name="open_player_station">Otwórz odtwarzacz: %1$s, %2$s</string>
     <string name="next_station">Następna stacja</string>
     <string name="previous_station">Poprzednia stacja</string>
     <string name="play">Odtwórz</string>
     <string name="pause">Pauza</string>
-    <string name="close_game_picker">Zamknij wybór gry</string>
     <string name="shuffle_all_description">Losowo ze wszystkich gier. Przytrzymaj, aby zobaczyć opcje.</string>
     <string name="shuffle_game_description">Losowo z bieżącej gry. Przytrzymaj, aby zobaczyć opcje.</string>
     <string name="shuffle_favourites_description">Losowo z ulubionych. Przytrzymaj, aby zobaczyć opcje.</string>
@@ -164,9 +160,6 @@
     <string name="shuffle_close_hint">Zamknij wskazówkę</string>
     <string name="source_hold_hint">Przytrzymaj Odtwórz lub stację, aby wybrać inne źródło.</string>
     <string name="skin_heading">Wygląd odtwarzacza</string>
-    <string name="browse_layout_heading">Układ przeglądania</string>
-    <string name="browse_layout_gallery">Galeria</string>
-    <string name="browse_layout_original">Oryginalny</string>
     <string name="skin_modern">Nowoczesny</string>
     <string name="skin_retro">Klasyczne radio</string>
     <string name="skin_synthpop">Synthpop</string>

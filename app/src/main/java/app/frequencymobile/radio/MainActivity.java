@@ -2,7 +2,6 @@ package app.frequencymobile.radio;
 
 import static app.frequencymobile.radio.RadioGraphic.Icon.*;
 
-import android.animation.ArgbEvaluator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -43,10 +42,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.OptIn;
 import androidx.media3.common.MediaItem;
-import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.session.MediaController;
 import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionResult;
@@ -70,7 +67,6 @@ public final class MainActivity extends Activity {
     private static final String SHUFFLE_HINT_DISABLED = "shuffle_hint_disabled";
     private static final String SHUFFLE_FAVOURITES_HINT_SEEN = "shuffle_favourites_hint_seen";
     private static final String SOURCE_HINT_DISABLED = "source_hint_disabled";
-    private static final int BACKGROUND = 0xff10131b;
     private static final int SURFACE = 0xff191f2b;
     private static final int RAISED = 0xff242d40;
     private static final int LINE = 0xff323c50;
@@ -99,10 +95,8 @@ public final class MainActivity extends Activity {
     private Catalog.Game game;
     /** Game whose blurred logo is behind the game selection, or null for a plain background. */
     private Catalog.Game backdropGame;
-    private BrowseLayout browseLayout;
     private boolean browsingFavourites;
     private boolean browsingGames;
-    private int browseScroll;
     private int gamesScroll;
     private int savedFavouritesScroll;
     private Bundle stationScrolls = new Bundle();
@@ -114,8 +108,7 @@ public final class MainActivity extends Activity {
     private boolean unavailable;
     private LinearLayout root, header, content, tabs;
     private ScrollView scroll;
-    private ScrollView gamePickerScroll;
-    private TextView discoveryFooter, gamePickerFooter;
+    private TextView discoveryFooter;
     private TextView findRadiosDisplay, findRadiosStatus;
     private StationScale findRadiosScale;
     private Controls mini;
@@ -130,7 +123,6 @@ public final class MainActivity extends Activity {
     private PopupWindow controlHint;
     private View hintAnchor;
     private String hintMessage;
-    private ShuffleButton headerShuffle;
     private final ReleaseCheck updates = new ReleaseCheck(this);
     private MediaController controller;
     private ListenableFuture<MediaController> controllerFuture;
@@ -144,11 +136,9 @@ public final class MainActivity extends Activity {
         if (RadioService.FAVOURITES_KEY.equals(key)) refreshFavourites();
         else if (StationExclusions.KEY.equals(key)) {
             if (catalog.excluded(pendingTune)) pendingTune = null;
-            if (gamePickerScroll != null) renderGamePicker();
             renderContent(scroll.getScrollY());
             updatePlayback();
         } else if (GameVisibility.KEY.equals(key)) {
-            if (gamePickerScroll != null) renderGamePicker();
             renderContent(scroll.getScrollY());
         } else if (ShuffleScope.KEY.equals(key)) updateShuffleIndicators();
     };
@@ -159,12 +149,10 @@ public final class MainActivity extends Activity {
         preferences = getSharedPreferences(RadioService.PREFS, MODE_PRIVATE);
         favourites = new HashSet<>(preferences.getStringSet(RadioService.FAVOURITES_KEY, java.util.Collections.emptySet()));
         game = findGame(preferences.getString("game", Catalog.DEFAULT_GAME));
-        browseLayout = BrowseLayout.GALLERY;
-        browsingGames = usesGallery();
+        browsingGames = true;
         if (state != null) {
             browsingFavourites = state.getBoolean("favourites_tab");
-            browseScroll = state.getInt("browse_scroll");
-            browsingGames = usesGallery() && state.getBoolean("games_page");
+            browsingGames = state.getBoolean("games_page");
             gamesScroll = state.getInt("games_scroll");
             savedFavouritesScroll = state.getInt("favourites_scroll");
             Bundle saved = state.getBundle("station_scrolls");
@@ -177,6 +165,7 @@ public final class MainActivity extends Activity {
             window.setNavigationBarContrastEnforced(false);
         }
         root = vertical();
+        root.setBackgroundColor(CHARCOAL);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 var padding = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -195,6 +184,7 @@ public final class MainActivity extends Activity {
         scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);
         content = vertical();
+        content.setPadding(dp(12), dp(6), dp(12), dp(16));
         scroll.addView(content, new ScrollView.LayoutParams(MATCH, WRAP));
         root.addView(scroll, new LinearLayout.LayoutParams(MATCH, 0, 1f));
 
@@ -202,9 +192,15 @@ public final class MainActivity extends Activity {
         tabs.setPadding(dp(14), 0, dp(14), 0);
         root.addView(tabs, new LinearLayout.LayoutParams(MATCH, dp(58)));
         discoveryFooter = newDiscoveryFooter();
+        discoveryFooter.setTextColor(WARM_MUTED);
+        discoveryFooter.setBackground(background(GALLERY_PANEL, 6, 0));
         root.addView(discoveryFooter, new LinearLayout.LayoutParams(MATCH, WRAP));
-        applyBrowseChrome();
-        renderContent(usesGallery() ? galleryScroll() : browseScroll);
+        mini = new Controls(false);
+        LinearLayout.LayoutParams miniMargin = new LinearLayout.LayoutParams(MATCH, dp(64));
+        miniMargin.setMargins(dp(12), dp(6), dp(12), dp(2));
+        root.addView(mini.container, root.indexOfChild(tabs), miniMargin);
+        renderTabs();
+        renderContent(savedScroll());
         updatePlayback();
         if (state != null && state.getBoolean("now_playing")) root.post(this::showNowPlaying);
         if (state == null) playFromSearch(getIntent());
@@ -238,56 +234,6 @@ public final class MainActivity extends Activity {
         changelogDialog.setCanceledOnTouchOutside(false);
         changelogDialog.setOnDismissListener(dialog -> changelogDialog = null);
         changelogDialog.show();
-    }
-
-    private boolean usesGallery() {
-        return browseLayout == BrowseLayout.GALLERY;
-    }
-
-    private void applyBrowseChrome() {
-        boolean gallery = usesGallery();
-        backdropGame = null;
-        root.setBackgroundColor(gallery ? CHARCOAL : BACKGROUND);
-        header.removeAllViews();
-        headerShuffle = null;
-        if (!gallery) renderOriginalHeader();
-        int padding = dp(gallery ? 12 : 20);
-        content.setPadding(padding, dp(6), padding, dp(16));
-        if (discoveryFooter != null) {
-            discoveryFooter.setTextColor(gallery ? WARM_MUTED : ICE);
-            discoveryFooter.setBackground(background(gallery ? GALLERY_PANEL : SURFACE, 6, 0));
-        }
-        if (mini != null) root.removeView(mini.container);
-        mini = new Controls(false);
-        LinearLayout.LayoutParams miniMargin = new LinearLayout.LayoutParams(MATCH, dp(gallery ? 64 : 68));
-        miniMargin.setMargins(dp(gallery ? 12 : 14), dp(6), dp(gallery ? 12 : 14), dp(2));
-        root.addView(mini.container, root.indexOfChild(tabs), miniMargin);
-        renderTabs();
-    }
-
-    private void renderOriginalHeader() {
-        LinearLayout row = horizontal();
-        row.setPadding(dp(20), dp(5), dp(20), dp(5));
-        ImageView brand = new ImageView(this);
-        brand.setImageResource(R.mipmap.ic_launcher);
-        row.addView(brand, new LinearLayout.LayoutParams(dp(37), dp(37)));
-        TextView title = text(getString(R.string.app_name), 22, TEXT, true);
-        title.setLetterSpacing(-.035f);
-        singleLine(title);
-        LinearLayout.LayoutParams titleMargin = new LinearLayout.LayoutParams(0, WRAP, 1);
-        titleMargin.leftMargin = dp(10);
-        row.addView(title, titleMargin);
-        LinearLayout shuffle = horizontal();
-        shuffle.setGravity(Gravity.CENTER);
-        shuffle.setPadding(dp(10), 0, dp(12), 0);
-        shuffle.addView(new RadioGraphic(this, SHUFFLE, ICE, 18),
-                new LinearLayout.LayoutParams(dp(24), MATCH));
-        TextView shuffleLabel = text(getString(R.string.shuffle_label), 13, TEXT, true);
-        shuffleLabel.setPadding(dp(4), 0, 0, 0);
-        shuffle.addView(shuffleLabel);
-        headerShuffle = new ShuffleButton(shuffle, WRAP, SURFACE, 14, LINE);
-        row.addView(headerShuffle, new LinearLayout.LayoutParams(WRAP, dp(48)));
-        header.addView(row, new LinearLayout.LayoutParams(MATCH, dp(58)));
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -369,9 +315,8 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
-        if (usesGallery()) rememberGalleryScroll();
+        rememberScroll();
         state.putBoolean("favourites_tab", browsingFavourites);
-        state.putInt("browse_scroll", usesGallery() || browsingFavourites ? browseScroll : scroll.getScrollY());
         state.putBoolean("games_page", browsingGames);
         state.putInt("games_scroll", gamesScroll);
         state.putInt("favourites_scroll", savedFavouritesScroll);
@@ -396,82 +341,56 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (usesGallery() && !browsingGames && openDialog == null && radioDialog == null) showTab(false);
+        if (!browsingGames && openDialog == null && radioDialog == null) showTab(false);
         else super.onBackPressed();
     }
 
     private void renderTabs() {
         tabs.removeAllViews();
-        boolean gallery = usesGallery();
-        addTab(getString(gallery ? R.string.games : R.string.browse), gallery ? GAMEPAD : GRID, !browsingFavourites, () -> showTab(false));
+        addTab(getString(R.string.games), GAMEPAD, !browsingFavourites, () -> showTab(false));
         addTab(getString(R.string.favourites), HEART, browsingFavourites, () -> showTab(true));
-        if (!gallery) addTab(getString(R.string.settings), SETTINGS, false, this::showSettings);
     }
 
     private void addTab(String name, RadioGraphic.Icon icon, boolean selected, Runnable action) {
         LinearLayout tab = vertical();
         tab.setGravity(Gravity.CENTER);
-        boolean gallery = usesGallery();
-        int tint = gallery ? selected ? CORAL : WARM_MUTED : selected ? ICE : MUTED;
+        int tint = selected ? CORAL : WARM_MUTED;
         tab.addView(new RadioGraphic(this, icon, tint, 21),
                 new LinearLayout.LayoutParams(dp(28), dp(24)));
-        TextView label = text(name, 11, gallery && selected ? WARM_TEXT : tint, selected);
+        TextView label = text(name, 11, selected ? WARM_TEXT : tint, selected);
         label.setGravity(Gravity.CENTER);
         tab.addView(label);
-        if (gallery) {
-            View underline = new View(this);
-            underline.setBackground(background(selected ? CORAL : Color.TRANSPARENT, 2, 0));
-            LinearLayout.LayoutParams marker = new LinearLayout.LayoutParams(dp(35), dp(2));
-            marker.topMargin = dp(4);
-            tab.addView(underline, marker);
-        }
+        View underline = new View(this);
+        underline.setBackground(background(selected ? CORAL : Color.TRANSPARENT, 2, 0));
+        LinearLayout.LayoutParams marker = new LinearLayout.LayoutParams(dp(35), dp(2));
+        marker.topMargin = dp(4);
+        tab.addView(underline, marker);
         tab.setSelected(selected);
         clickable(tab, name, action, 0, 14, 0);
         tabs.addView(tab, new LinearLayout.LayoutParams(0, MATCH, 1));
     }
 
     private void showTab(boolean favouritesTab) {
-        if (usesGallery()) {
-            if (favouritesTab ? browsingFavourites : browsingGames) return;
-            rememberGalleryScroll();
-            browsingFavourites = favouritesTab;
-            browsingGames = !favouritesTab;
-            renderTabs();
-            renderContent(galleryScroll());
-            updatePlayback();
-            return;
-        }
-        if (browsingFavourites == favouritesTab) return;
-        if (!browsingFavourites) browseScroll = scroll.getScrollY();
+        if (favouritesTab ? browsingFavourites : browsingGames) return;
+        rememberScroll();
         browsingFavourites = favouritesTab;
+        browsingGames = !favouritesTab;
         renderTabs();
-        renderContent(favouritesTab ? 0 : browseScroll);
+        renderContent(savedScroll());
         updatePlayback();
     }
 
-    private void rememberGalleryScroll() {
+    private void rememberScroll() {
         int position = scroll.getScrollY();
         if (browsingGames) gamesScroll = position;
         else if (browsingFavourites) savedFavouritesScroll = position;
         else stationScrolls.putInt(game.id, position);
     }
 
-    private int galleryScroll() {
+    private int savedScroll() {
         if (browsingGames) return gamesScroll;
         if (browsingFavourites) return savedFavouritesScroll;
         return stationScrolls.getInt(game.id);
-    }
-
-    private void changeBrowseLayout(BrowseLayout selected) {
-        if (browseLayout == selected) return;
-        if (usesGallery()) rememberGalleryScroll();
-        else if (!browsingFavourites) browseScroll = scroll.getScrollY();
-        browseLayout = selected;
-        browseLayout.save(preferences);
-        browsingGames = usesGallery() && !browsingFavourites && shownAvailable.isEmpty();
-        applyBrowseChrome();
-        renderContent(usesGallery() ? galleryScroll() : browsingFavourites ? 0 : browseScroll);
-        updatePlayback();
     }
 
     private void showRadioSettings() {
@@ -737,68 +656,45 @@ public final class MainActivity extends Activity {
         boolean restoring = catalog.discovery.catalogueRestoring();
         shownCatalogueRestoring = restoring;
         shownAvailable = catalog.visibleStations(catalog.stations);
-        boolean gallery = usesGallery();
         List<Catalog.Station> stations = stationsForPage(shownAvailable);
         shownStations = stations;
-        if (gallery) renderGalleryHeader(restoring);
-        if (gallery && browsingGames) {
+        renderHeader(restoring);
+        if (browsingGames) {
             renderGames(restoring);
         } else if (browsingFavourites) {
-            if (!gallery) {
-                TextView heading = text(getString(R.string.favourites), 29, TEXT, true);
-                heading.setLetterSpacing(-.04f);
-                heading.setPadding(0, dp(8), 0, dp(14));
-                content.addView(heading);
-            }
             if (stations.isEmpty() && restoring) {
-                content.addView(text(getString(R.string.loading_stations), 14, gallery ? WARM_MUTED : MUTED, false));
+                content.addView(text(getString(R.string.loading_stations), 14, WARM_MUTED, false));
             } else if (stations.isEmpty()) {
                 LinearLayout empty = vertical();
                 empty.setGravity(Gravity.CENTER);
                 empty.setPadding(dp(16), dp(24), dp(16), dp(24));
-                empty.setBackground(background(gallery ? GALLERY_PANEL : SURFACE, 18, gallery ? GALLERY_EDGE : LINE));
-                empty.addView(new RadioGraphic(this, HEART, gallery ? CORAL : ICE, 26),
+                empty.setBackground(background(GALLERY_PANEL, 18, GALLERY_EDGE));
+                empty.addView(new RadioGraphic(this, HEART, CORAL, 26),
                         new LinearLayout.LayoutParams(dp(36), dp(42)));
                 boolean haveSaved = !favourites.isEmpty();
                 empty.addView(text(getString(haveSaved ? R.string.saved_unavailable : R.string.no_saved), 18,
-                        gallery ? WARM_TEXT : TEXT, true));
+                        WARM_TEXT, true));
                 TextView hint = text(getString(haveSaved ? R.string.saved_unavailable_hint
-                        : R.string.no_saved_hint), 14, gallery ? WARM_MUTED : MUTED, false);
+                        : R.string.no_saved_hint), 14, WARM_MUTED, false);
                 hint.setGravity(Gravity.CENTER);
                 hint.setPadding(0, dp(6), 0, 0);
                 empty.addView(hint);
                 content.addView(empty, new LinearLayout.LayoutParams(MATCH, WRAP));
             }
-        } else if (gallery) {
-            if (stations.isEmpty()) {
-                if (restoring) {
-                    content.addView(text(getString(R.string.loading_stations), 14, WARM_MUTED, false));
-                } else if (shownAvailable.isEmpty() || !catalog.discovery.initialScanComplete()) {
-                    renderFindRadios();
-                } else {
-                    TextView unavailable = text(getString(R.string.no_stations_for_game), 15, WARM_MUTED, false);
-                    unavailable.setPadding(dp(4), dp(12), dp(4), 0);
-                    content.addView(unavailable);
-                }
-            }
-        } else {
-            renderGame();
-            LinearLayout heading = horizontal();
-            heading.setPadding(0, dp(18), 0, dp(10));
-            TextView name = text(getString(R.string.stations), 25, TEXT, true);
-            name.setLetterSpacing(-.035f);
-            heading.addView(name, new LinearLayout.LayoutParams(0, WRAP, 1));
-            if (!restoring) heading.addView(text(stationCount(stations.size()), 13, MUTED, false));
-            content.addView(heading, new LinearLayout.LayoutParams(MATCH, WRAP));
+        } else if (stations.isEmpty()) {
             if (restoring) {
-                content.addView(text(getString(R.string.loading_stations), 14, MUTED, false));
+                content.addView(text(getString(R.string.loading_stations), 14, WARM_MUTED, false));
             } else if (shownAvailable.isEmpty() || !catalog.discovery.initialScanComplete()) {
                 renderFindRadios();
+            } else {
+                TextView unavailable = text(getString(R.string.no_stations_for_game), 15, WARM_MUTED, false);
+                unavailable.setPadding(dp(4), dp(12), dp(4), 0);
+                content.addView(unavailable);
             }
         }
         int width = getResources().getConfiguration().screenWidthDp;
         int columns = width >= 750 ? 4 : width >= 560 ? 3 : 2;
-        int height = gallery ? (browsingFavourites ? 119 : 110) : (browsingFavourites ? 125 : 116);
+        int height = browsingFavourites ? 119 : 110;
         renderGrid(stations.size(), columns, height, index -> {
             Tile tile = new Tile(stations.get(index));
             visibleTiles.add(tile);
@@ -810,7 +706,7 @@ public final class MainActivity extends Activity {
     }
 
     private void renderGrid(int size, int columns, int height, IntFunction<View> item) {
-        int gap = dp(usesGallery() ? 8 : 10);
+        int gap = dp(8);
         for (int first = 0; first < size; first += columns) {
             LinearLayout row = horizontal();
             row.setGravity(Gravity.TOP);
@@ -826,7 +722,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void renderGalleryHeader(boolean restoring) {
+    private void renderHeader(boolean restoring) {
         header.removeAllViews();
         LinearLayout actions = horizontal();
         actions.setPaddingRelative(dp(14), dp(2), dp(6), 0);
@@ -901,14 +797,22 @@ public final class MainActivity extends Activity {
         int height = 112;
         renderGrid(entries.size(), columns, height, index -> {
             Catalog.Game entry = entries.get(index);
-            int count = 0;
-            for (Catalog.Station station : shownAvailable) {
-                if (station.game == entry) count++;
-            }
-            GameCard card = new GameCard(entry, count);
+            GameCard card = new GameCard(entry, availableIn(entry));
             visibleGameCards.add(card);
             return card.container;
         });
+    }
+
+    private List<Catalog.Game> shownGames() {
+        List<Catalog.Game> games = new ArrayList<>();
+        for (GameCard card : visibleGameCards) games.add(card.entry);
+        return games;
+    }
+
+    private int availableIn(Catalog.Game entry) {
+        int count = 0;
+        for (Catalog.Station station : shownAvailable) if (station.game == entry) count++;
+        return count;
     }
 
     private String stationCount(int count) {
@@ -936,11 +840,11 @@ public final class MainActivity extends Activity {
 
     private void updateGamesBackdrop() {
         Catalog.Station station = currentStation();
-        Catalog.Game shown = !usesGallery() || !browsingGames ? null : station == null ? game : station.game;
+        Catalog.Game shown = !browsingGames ? null : station == null ? game : station.game;
         if (shown == backdropGame) return;
         backdropGame = shown;
         if (shown == null) {
-            root.setBackgroundColor(usesGallery() ? CHARCOAL : BACKGROUND);
+            root.setBackgroundColor(CHARCOAL);
             return;
         }
         android.content.Context app = getApplicationContext();
@@ -1090,14 +994,13 @@ public final class MainActivity extends Activity {
     private final class GameCard {
         final Catalog.Game entry;
         final FrameLayout container;
-        final String description;
+        private String description;
         private boolean active;
 
         GameCard(Catalog.Game entry, int count) {
             this.entry = entry;
-            description = entry.name + ", " + stationCount(count);
             container = gameFace(entry, catalog.gameExcluded(entry) ? getString(R.string.excluded) : entry.name);
-            container.setContentDescription(description);
+            count(count);
             container.setFocusable(true);
             container.setOnClickListener(ignored -> openGame(entry));
             paint();
@@ -1112,11 +1015,20 @@ public final class MainActivity extends Activity {
                     active ? 0xe6ffffff : 0x14ffffff), 14));
         }
 
+        void count(int stations) {
+            description = entry.name + ", " + stationCount(stations);
+            if (!catalog.gameExcluded(entry)) describe();
+        }
+
+        private void describe() {
+            container.setContentDescription(active ? description + ", " + getString(R.string.playing) : description);
+        }
+
         void update(Catalog.Station station, boolean isPlaying) {
             boolean selected = isPlaying && station != null && station.game == entry;
             if (active == selected) return;
             active = selected;
-            container.setContentDescription(selected ? description + ", " + getString(R.string.playing) : description);
+            describe();
             paint();
         }
     }
@@ -1189,22 +1101,19 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshDiscovery() {
-        List<Catalog.Game> games = usesGallery() ? Collections.emptyList() : catalog.availableGames();
-        Catalog.Game previousGame = game;
-        if (!games.isEmpty() && !games.contains(game)) game = games.get(0);
         List<Catalog.Station> available = catalog.visibleStations(catalog.stations);
         boolean changed = !available.equals(shownAvailable);
-        if (previousGame != game || available.isEmpty() || shownAvailable.isEmpty()
+        if (available.isEmpty() || shownAvailable.isEmpty()
                 || shownCatalogueRestoring != catalog.discovery.catalogueRestoring()
-                || (browsingGames && changed)
+                || (browsingGames && !shownGames().equals(catalog.selectableGames()))
                 || !stationsForPage(available).equals(shownStations)
                 || (findRadiosDisplay != null && catalog.discovery.initialScanComplete())) {
             renderContent(scroll.getScrollY());
         } else {
             shownAvailable = available;
+            if (changed) for (GameCard card : visibleGameCards) card.count(availableIn(card.entry));
             updateFindRadios();
         }
-        if (gamePickerScroll != null && changed) renderGamePicker();
         updateDiscoveryFooters();
         updatePlayback();
     }
@@ -1221,7 +1130,6 @@ public final class MainActivity extends Activity {
     private void updateDiscoveryFooters() {
         String progress = catalog.discovery.discoveryProgress();
         updateDiscoveryFooter(discoveryFooter, findRadiosDisplay == null ? progress : null);
-        updateDiscoveryFooter(gamePickerFooter, progress);
         if (expanded != null) updateDiscoveryFooter(expanded.discoveryFooter, progress);
     }
 
@@ -1231,40 +1139,8 @@ public final class MainActivity extends Activity {
         if (progress != null && !progress.contentEquals(footer.getText())) footer.setText(progress);
     }
 
-    private void renderGame() {
-        LinearLayout cover = vertical();
-        cover.setClipToOutline(true);
-        ImageView screen = Artwork.image(this, game.art("logo"));
-        screen.setBackgroundColor(Color.BLACK);
-        screen.setPadding(dp(34), dp(16), dp(34), dp(16));
-        int heroHeight = getResources().getConfiguration().screenHeightDp < 600 ? 120 : 155;
-        cover.addView(screen, new LinearLayout.LayoutParams(MATCH, dp(heroHeight)));
-        LinearLayout caption = horizontal();
-        caption.setPadding(dp(12), 0, dp(10), 0);
-        ImageView badge = Artwork.image(this, game.art("badge"));
-        LinearLayout.LayoutParams badgeSize = new LinearLayout.LayoutParams(dp(42), dp(35));
-        badgeSize.rightMargin = dp(10);
-        caption.addView(badge, badgeSize);
-        TextView title = text(game.name, 19, TEXT, true);
-        singleLine(title);
-        caption.addView(title, new LinearLayout.LayoutParams(0, WRAP, 1));
-        caption.addView(text(Integer.toString(game.year), 12, gameAccent(game), true));
-        caption.addView(new RadioGraphic(this, DOWN, TEXT, 19),
-                new LinearLayout.LayoutParams(dp(30), dp(32)));
-        cover.addView(caption, new LinearLayout.LayoutParams(MATCH, dp(49)));
-        clickable(cover, getString(R.string.choose_game_current, game.name), this::showGamePicker,
-                SURFACE, 19, LINE);
-        cover.setOnLongClickListener(v -> { gameOptions(game); return true; });
-        if (catalog.gameExcluded(game)) {
-            bindGameOptions(screen, game);
-            title.setText(game.name + " · " + getString(R.string.excluded));
-        }
-        content.addView(cover, new LinearLayout.LayoutParams(MATCH, WRAP));
-    }
-
     private final class Tile {
         final Catalog.Station station;
-        final boolean gallery = usesGallery();
         final FrameLayout container = new FrameLayout(MainActivity.this);
         final LinearLayout labels = vertical();
         final View playing;
@@ -1277,18 +1153,15 @@ public final class MainActivity extends Activity {
             container.setClipToOutline(true);
             String logoPath = station.logo();
             ImageView logo = Artwork.image(MainActivity.this, logoPath);
-            if (gallery) {
-                container.setBackground(background(GALLERY_PANEL, 15, 0));
-                View glass = new View(MainActivity.this);
-                glass.setBackground(FrostedCard.station(station.id, Artwork.logo(MainActivity.this, logoPath),
-                        galleryAccent(station.game)));
-                container.addView(glass, new FrameLayout.LayoutParams(MATCH, MATCH));
-            }
+            container.setBackground(background(GALLERY_PANEL, 15, 0));
+            View glass = new View(MainActivity.this);
+            Artwork.load(MainActivity.this, logoPath, image ->
+                    glass.setBackground(FrostedCard.station(station.id, image, accent(station.game))));
+            container.addView(glass, new FrameLayout.LayoutParams(MATCH, MATCH));
             FrameLayout.LayoutParams logoSize = new FrameLayout.LayoutParams(MATCH, MATCH);
-            if (gallery) logoSize.setMargins(dp(20), dp(20), dp(20), dp(browsingFavourites ? 38 : 25));
-            else logoSize.setMargins(dp(18), dp(11), dp(18), dp(browsingFavourites ? 45 : 34));
+            logoSize.setMargins(dp(20), dp(20), dp(20), dp(browsingFavourites ? 38 : 25));
             improveLogoContrast(logo, station, 6);
-            if (gallery && station.darkLogo) {
+            if (station.darkLogo) {
                 logo.setBackground(glassSurface(8, 0xe8e9ded7, 0xe0bbb5be, 0x60ffffff));
             }
             if (catalog.excluded(station)) {
@@ -1299,29 +1172,21 @@ public final class MainActivity extends Activity {
             }
             card.addView(logo, logoSize);
             labels.setGravity(Gravity.BOTTOM);
-            labels.setPadding(dp(11), 0, dp(6), dp(gallery ? 7 : 10));
-            if (!gallery) {
-                labels.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                        new int[]{0xe4191f2b, 0x00191f2b}));
-            }
-            TextView name = text(station.name, gallery ? 13 : 15, gallery ? WARM_TEXT : TEXT, true);
+            labels.setPadding(dp(11), 0, dp(6), dp(7));
+            TextView name = text(station.name, 13, WARM_TEXT, true);
             name.setMaxLines(2);
             name.setEllipsize(TextUtils.TruncateAt.END);
             labels.addView(name);
             if (browsingFavourites) {
-                TextView gameName = text(station.game.name, 11, gallery ? WARM_MUTED : MUTED, false);
+                TextView gameName = text(station.game.name, 11, WARM_MUTED, false);
                 singleLine(gameName);
-                if (gallery) {
-                    LinearLayout gameBadge = horizontal();
-                    ImageView badge = Artwork.image(MainActivity.this, station.game.art("badge"));
-                    LinearLayout.LayoutParams badgeSize = new LinearLayout.LayoutParams(dp(16), dp(14));
-                    badgeSize.setMarginEnd(dp(5));
-                    gameBadge.addView(badge, badgeSize);
-                    gameBadge.addView(gameName, new LinearLayout.LayoutParams(0, WRAP, 1));
-                    labels.addView(gameBadge, new LinearLayout.LayoutParams(MATCH, WRAP));
-                } else {
-                    labels.addView(gameName);
-                }
+                LinearLayout gameBadge = horizontal();
+                ImageView badge = Artwork.image(MainActivity.this, station.game.art("badge"));
+                LinearLayout.LayoutParams badgeSize = new LinearLayout.LayoutParams(dp(16), dp(14));
+                badgeSize.setMarginEnd(dp(5));
+                gameBadge.addView(badge, badgeSize);
+                gameBadge.addView(gameName, new LinearLayout.LayoutParams(0, WRAP, 1));
+                labels.addView(gameBadge, new LinearLayout.LayoutParams(MATCH, WRAP));
             }
             card.addView(labels, new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM));
             clickable(card, stationDescription(), () -> selectStation(station, card), 0, 15, 0);
@@ -1342,18 +1207,9 @@ public final class MainActivity extends Activity {
                 container.addView(excluded, badge);
                 heart.setVisibility(View.GONE);
             } else updateHeart(heart, station);
-            if (gallery) {
-                playing = new RadioGraphic(MainActivity.this, LEVELS, galleryAccent(station.game), 19);
-            } else {
-                TextView tag = text(getString(R.string.playing).toUpperCase(Locale.getDefault()), 9, ICE, true);
-                tag.setLetterSpacing(.07f);
-                tag.setPadding(dp(6), dp(4), dp(6), dp(4));
-                tag.setBackground(background(INK, 7, 0));
-                playing = tag;
-            }
+            playing = new RadioGraphic(MainActivity.this, LEVELS, accent(station.game), 19);
             playing.setVisibility(View.GONE);
-            int indicatorSize = gallery ? dp(25) : WRAP;
-            var playingParams = new FrameLayout.LayoutParams(indicatorSize, indicatorSize, Gravity.TOP | Gravity.START);
+            var playingParams = new FrameLayout.LayoutParams(dp(25), dp(25), Gravity.TOP | Gravity.START);
             playingParams.setMargins(dp(7), dp(8), 0, 0);
             container.addView(playing, playingParams);
             updateBackground(false);
@@ -1368,38 +1224,27 @@ public final class MainActivity extends Activity {
             int visibility = selected && isPlaying ? View.VISIBLE : View.GONE;
             if (playing.getVisibility() != visibility) {
                 playing.setVisibility(visibility);
-                if (gallery) card.setContentDescription(stationDescription()
+                card.setContentDescription(stationDescription()
                         + (visibility == View.VISIBLE ? ", " + getString(R.string.playing) : ""));
             }
         }
 
         private String stationDescription() {
             if (catalog.excluded(station)) return getString(R.string.excluded_tap_restore, station.name);
-            return gallery && browsingFavourites ? station.name + ", " + station.game.name : station.name;
+            return browsingFavourites ? station.name + ", " + station.game.name : station.name;
         }
 
         private void updateBackground(boolean selected) {
-            if (gallery) {
-                container.setForeground(background(Color.TRANSPARENT, 15,
-                        selected ? galleryAccent(station.game) : 0x45f1ddd5));
-                return;
-            }
-            int start = (int) new ArgbEvaluator().evaluate(.12f, SURFACE, gameAccent(station.game));
-            GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{start, SURFACE});
-            fill.setCornerRadius(dp(15));
-            fill.setStroke(dp(1), selected ? 0xff7b9ecb : LINE);
-            container.setBackground(fill);
+            container.setForeground(background(Color.TRANSPARENT, 15,
+                    selected ? accent(station.game) : 0x45f1ddd5));
         }
     }
 
     private void updateHeart(FrameLayout target, Catalog.Station station) {
         boolean saved = favourites.contains(station.id);
         target.removeAllViews();
-        boolean gallery = usesGallery();
-        int color = gallery ? saved ? galleryAccent(station.game) : WARM_MUTED : saved ? ICE : TEXT;
+        int color = saved ? accent(station.game) : WARM_MUTED;
         RadioGraphic icon = new RadioGraphic(this, saved ? HEART_FILLED : HEART, color, 18);
-        if (!gallery) icon.setBackground(glassSurface(18, 0xb13b4962, 0xcd1b2434, 0x40c9defc));
         target.addView(icon, new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER));
         clickable(target, favouriteDescription(station, saved), () -> toggleFavourite(station), 0, 24, 0);
     }
@@ -1433,7 +1278,6 @@ public final class MainActivity extends Activity {
         final FrameLayout favourite = new FrameLayout(MainActivity.this);
         final TextView gameLabel = text("", 12, ICE, true);
         final boolean full;
-        private final boolean galleryMini;
         private final RadioFaceplate faceplate;
         private final SynthpopRadioSkin synthpop;
         private FrameLayout backdrop;
@@ -1457,7 +1301,6 @@ public final class MainActivity extends Activity {
 
         Controls(boolean full) {
             this.full = full;
-            galleryMini = !full && usesGallery();
             NowPlayingSkin skin = full ? NowPlayingSkin.selected(preferences) : NowPlayingSkin.MODERN;
             faceplate = full ? new RadioFaceplate(MainActivity.this, skin) : null;
             synthpop = skin == NowPlayingSkin.SYNTHPOP ? new SynthpopRadioSkin(MainActivity.this) : null;
@@ -1473,12 +1316,9 @@ public final class MainActivity extends Activity {
         private void makeMini() {
             container.setGravity(Gravity.CENTER_VERTICAL);
             container.setPadding(dp(9), 0, dp(3), 0);
-            container.setBackground(galleryMini ? glassSurface(13, 0xff332b28, 0xff24201f, GALLERY_EDGE)
-                    : glassSurface(13, 0xff333c49, 0xff181c23, 0x849baabb));
-            if (galleryMini) {
-                name.setTextColor(WARM_TEXT);
-                status.setTextColor(WARM_MUTED);
-            }
+            container.setBackground(glassSurface(13, 0xff332b28, 0xff24201f, GALLERY_EDGE));
+            name.setTextColor(WARM_TEXT);
+            status.setTextColor(WARM_MUTED);
             LinearLayout row = horizontal();
             LinearLayout open = horizontal();
             LinearLayout.LayoutParams art = new LinearLayout.LayoutParams(dp(43), dp(43));
@@ -1491,15 +1331,13 @@ public final class MainActivity extends Activity {
             words.addView(name);
             words.addView(status);
             open.addView(words, new LinearLayout.LayoutParams(0, WRAP, 1));
-            if (!galleryMini) open.addView(new RadioGraphic(MainActivity.this, UP, MUTED, 15),
-                    new LinearLayout.LayoutParams(dp(28), dp(32)));
             clickable(open, getString(R.string.open_player), MainActivity.this::showNowPlaying, 0, 12, 0);
             row.addView(open, new LinearLayout.LayoutParams(0, dp(56), 1));
             shuffleButton = new ShuffleButton(new RadioGraphic(MainActivity.this, SHUFFLE,
-                    galleryMini ? WARM_TEXT : ICE, 22), MATCH, 0, 18, 0);
+                    WARM_TEXT, 22), MATCH, 0, 18, 0);
             row.addView(shuffleButton, new LinearLayout.LayoutParams(dp(44), dp(52)));
             row.addView(play, new LinearLayout.LayoutParams(dp(49), dp(52)));
-            row.addView(iconButton(NEXT, galleryMini ? WARM_TEXT : ICE, getString(R.string.next_station), () -> step(true), 0, 22),
+            row.addView(iconButton(NEXT, WARM_TEXT, getString(R.string.next_station), () -> step(true), 0, 22),
                     new LinearLayout.LayoutParams(dp(48), dp(52)));
             container.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
         }
@@ -1567,8 +1405,7 @@ public final class MainActivity extends Activity {
                 }
                 @Override public void chooseGame() {
                     if (radioDialog != null) radioDialog.dismiss();
-                    if (usesGallery()) showTab(false);
-                    else showGamePicker();
+                    showTab(false);
                 }
                 @Override public long bufferedMs() {
                     return controller == null ? 0 : controller.getTotalBufferedDuration();
@@ -1856,9 +1693,9 @@ public final class MainActivity extends Activity {
             }
             if (lastStation != station) {
                 artwork.removeAllViews();
-                artwork.setBackground(glassSurface(full ? 7 : 12, 0xff34435c, 0xff242e41, 0x4daec3e5));
+                artwork.setBackground(full ? glassSurface(7, 0xff34435c, 0xff242e41, 0x4daec3e5)
+                        : background(CHARCOAL, 9, GALLERY_EDGE));
                 artwork.setClipToOutline(true);
-                if (galleryMini) artwork.setBackground(background(CHARCOAL, 9, GALLERY_EDGE));
                 if (full && faceplate.skin == NowPlayingSkin.RETRO) {
                     artwork.setBackground(glassSurface(4, 0xff263820, 0xff111c13, 0xff71845b));
                 }
@@ -1866,8 +1703,8 @@ public final class MainActivity extends Activity {
                 if (full && lastStation == null) tuningScale.tune(station, false, false);
                 if (full && (lastStation == null || lastStation.game != station.game)) showGameArtwork(station.game);
                 ImageView logo = Artwork.image(MainActivity.this,
-                        galleryMini ? station.game.art("badge") : station.logo());
-                if (!galleryMini) improveLogoContrast(logo, station, full ? 6 : 3);
+                        full ? station.logo() : station.game.art("badge"));
+                if (full) improveLogoContrast(logo, station, 6);
                 int side = dp(synthpop != null ? 42 : full ? 48 : 37);
                 if (synthpop != null && station.darkLogo) logo.setBackground(background(0xffc5cddb, 21, 0));
                 artwork.addView(logo, new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
@@ -1887,12 +1724,11 @@ public final class MainActivity extends Activity {
             if (playIcon == null || !description.contentEquals(play.getContentDescription())) {
                 if (playIcon != null) play.removeView(playIcon);
                 playIcon = new RadioGraphic(MainActivity.this, icon,
-                        dialView != null ? 0xff17121c : full ? keyTextColor() : galleryMini ? WARM_TEXT : INK, full || galleryMini ? 24 : 19);
+                        dialView != null ? 0xff17121c : full ? keyTextColor() : WARM_TEXT, 24);
                 if (full) {
                     play.addView(playIcon, new FrameLayout.LayoutParams(MATCH, MATCH));
                     play.setContentDescription(description);
                 } else {
-                    if (!galleryMini) playIcon.setBackground(glassSurface(15, 0xfff0f6ff, 0xffa2bde3, 0xe5edf6ff));
                     play.addView(playIcon, new FrameLayout.LayoutParams(dp(42), dp(39), Gravity.CENTER));
                     clickable(play, description, () -> togglePlayback(play), 0, 17, 0);
                 }
@@ -1913,75 +1749,16 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void showGamePicker() {
-        LinearLayout sheet = vertical();
-        LinearLayout heading = horizontal();
-        heading.addView(text(getString(R.string.choose_game), 24, TEXT, true),
-                new LinearLayout.LayoutParams(0, WRAP, 1));
-        heading.addView(iconButton(CLOSE, TEXT, getString(R.string.close_game_picker), () -> openDialog.dismiss(), 0, 22),
-                new LinearLayout.LayoutParams(dp(48), dp(48)));
-        sheet.addView(heading);
-        gamePickerScroll = new ScrollView(this);
-        gamePickerScroll.addView(vertical(), new ScrollView.LayoutParams(MATCH, WRAP));
-        int height = Math.min(530, Math.max(138, getResources().getConfiguration().screenHeightDp - 150));
-        sheet.addView(gamePickerScroll, new LinearLayout.LayoutParams(MATCH, dp(height)));
-        gamePickerFooter = newDiscoveryFooter();
-        sheet.addView(gamePickerFooter, new LinearLayout.LayoutParams(MATCH, WRAP));
-        renderGamePicker();
-        updateDiscoveryFooters();
-        showSheet(sheet);
-    }
-
-    private void renderGamePicker() {
-        ScrollView picker = gamePickerScroll;
-        int position = picker.getScrollY();
-        LinearLayout list = (LinearLayout) picker.getChildAt(0);
-        list.removeAllViews();
-        for (Catalog.Game entry : catalog.selectableGames()) {
-            LinearLayout row = horizontal();
-            row.setPadding(dp(10), dp(6), dp(10), dp(6));
-            FrameLayout art = new FrameLayout(this);
-            art.setBackground(background(SURFACE, 9, LINE));
-            art.setClipToOutline(true);
-            ImageView badge = Artwork.image(this, entry.art("badge"));
-            badge.setPadding(dp(3), dp(3), dp(3), dp(3));
-            art.addView(badge,
-                    new FrameLayout.LayoutParams(MATCH, MATCH));
-            LinearLayout.LayoutParams artMargin = new LinearLayout.LayoutParams(dp(40), dp(40));
-            artMargin.rightMargin = dp(12);
-            row.addView(art, artMargin);
-            LinearLayout words = vertical();
-            words.addView(text(entry.name, 16, TEXT, true));
-            words.addView(text(catalog.gameExcluded(entry) ? getString(R.string.excluded)
-                    : entry.year + "  ·  " + stationCount(catalog.visibleStations(entry.stations).size()), 12, MUTED, false));
-            row.addView(words, new LinearLayout.LayoutParams(0, WRAP, 1));
-            if (entry == game) {
-                row.addView(new RadioGraphic(this, CHECK, ICE, 20),
-                        new LinearLayout.LayoutParams(dp(34), dp(30)));
-            }
-            row.setSelected(entry == game);
-            clickable(row, entry.name, () -> {
-                openDialog.dismiss();
-                if (entry != game) selectGame(entry);
-                updatePlayback();
-            }, entry == game ? RAISED : 0, 12, 0);
-            bindGameOptions(row, entry);
-            list.addView(row, new LinearLayout.LayoutParams(MATCH, WRAP));
-        }
-        picker.post(() -> picker.scrollTo(0, position));
-    }
-
     private void selectGame(Catalog.Game selected) {
-        if (usesGallery()) rememberGalleryScroll();
-        if (!usesGallery() || game != selected) browseScroll = 0;
+        rememberScroll();
         game = selected;
         browsingFavourites = false;
         browsingGames = false;
         preferences.edit().putString("game", selected.id).apply();
         catalog.discovery.updatePriority(game.id, favourites);
         renderTabs();
-        renderContent(usesGallery() ? galleryScroll() : 0);
-        if (usesGallery()) updatePlayback();
+        renderContent(savedScroll());
+        updatePlayback();
     }
 
     private ShuffleScope shuffleScope() {
@@ -1989,7 +1766,6 @@ public final class MainActivity extends Activity {
     }
 
     private void updateShuffleIndicators() {
-        if (headerShuffle != null) headerShuffle.refresh();
         if (mini != null) mini.shuffleButton.refresh();
         if (expanded != null) expanded.shuffleButton.refresh();
         if (openDialog != null) {
@@ -2321,11 +2097,7 @@ public final class MainActivity extends Activity {
         frame.addView(page, new LinearLayout.LayoutParams(MATCH, WRAP));
         dialog.setContentView(frame);
         dialog.setOnDismissListener(ignored -> {
-            if (openDialog == dialog) {
-                openDialog = null;
-                gamePickerScroll = null;
-                gamePickerFooter = null;
-            }
+            if (openDialog == dialog) openDialog = null;
             if (afterDismiss != null) root.post(() -> {
                 if (openDialog == null && !isDestroyed() && !isFinishing() && !isChangingConfigurations()) {
                     afterDismiss.run();
@@ -2559,7 +2331,7 @@ public final class MainActivity extends Activity {
                 showingTrack = true;
             }
         }
-        String miniSubtitle = usesGallery() && showingTrack ? station.game.name : subtitle;
+        String miniSubtitle = showingTrack ? station.game.name : subtitle;
         mini.update(station, requested, miniSubtitle);
         miniOpenDescription(station, miniSubtitle);
         if (expanded != null) expanded.update(station, requested, subtitle);
@@ -2568,8 +2340,6 @@ public final class MainActivity extends Activity {
             boolean navigation = station.id.equals(extras.getString(RadioService.TUNE_TARGET));
             int direction = extras.getInt(RadioService.STEP_DIRECTION);
             boolean scanning = navigation && direction == 0;
-            if (!usesGallery() && scanning && (station.game != game || browsingFavourites)
-                    && !preferences.getBoolean(RadioService.FAVOURITES_PLAYBACK, false)) selectGame(station.game);
             if (expanded != null) {
                 boolean movedBack = navigation ? direction < 0 : catalog.adjacent(previous, -1) == station;
                 expanded.turnDial(movedBack ? -1 : 1, scanning);
@@ -2592,11 +2362,7 @@ public final class MainActivity extends Activity {
         logo.setBackground(background(0xffc5cddb, 8, 0));
     }
 
-    private int gameAccent(Catalog.Game game) {
-        return (int) new ArgbEvaluator().evaluate(.36f, ICE, game.color);
-    }
-
-    private int galleryAccent(Catalog.Game game) {
+    private int accent(Catalog.Game game) {
         return Catalog.DEFAULT_GAME.equals(game.id) ? CORAL : game.color;
     }
 

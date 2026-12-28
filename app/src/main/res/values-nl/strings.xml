@@ -2,7 +2,6 @@
     <string name="shuffle_label">Shuffle</string>
     <string name="settings">Instellingen</string>
     <string name="games">Games</string>
-    <string name="browse">Bladeren</string>
     <string name="favourites">Favorieten</string>
     <string name="favourite">Favoriet</string>
     <string name="choose_game">Kies een game</string>
@@ -38,7 +37,6 @@
     <string name="saved_unavailable_hint">Zenders komen terug zodra hun bronnen werken.</string>
     <string name="no_saved_hint">Tik op het hart van een zender om hem hier te bewaren.</string>
     <string name="no_stations_for_game">Geen afspeelbare zenders voor deze game</string>
-    <string name="stations">Zenders</string>
     <string name="excluded">Uitgesloten</string>
     <string name="playing">Speelt</string>
     <string name="restore_title">%1$s weer afspelen?</string>
@@ -55,14 +53,12 @@
     <string name="find_radios_hint">Zoek afspeelbare opnames van je radiozenders.</string>
     <string name="no_radios">Geen zenders gevonden</string>
     <string name="stations_checked">%1$d van %2$d zenders gecontroleerd</string>
-    <string name="choose_game_current">Kies een game. Huidige game: %1$s</string>
     <string name="open_player">Speler openen</string>
     <string name="open_player_station">Speler openen: %1$s, %2$s</string>
     <string name="next_station">Volgende zender</string>
     <string name="previous_station">Vorige zender</string>
     <string name="play">Afspelen</string>
     <string name="pause">Pauzeren</string>
-    <string name="close_game_picker">Gamekeuze sluiten</string>
     <string name="shuffle_all_description">Shuffle over alle games. Houd ingedrukt voor opties.</string>
     <string name="shuffle_game_description">Shuffle in huidige game. Houd ingedrukt voor opties.</string>
     <string name="shuffle_favourites_description">Shuffle in favorieten. Houd ingedrukt voor opties.</string>
@@ -164,9 +160,6 @@
     <string name="shuffle_close_hint">Tip sluiten</string>
     <string name="source_hold_hint">Houd Afspelen of een zender ingedrukt om een andere bron te kiezen.</string>
     <string name="skin_heading">Uiterlijk van de speler</string>
-    <string name="browse_layout_heading">Weergave</string>
-    <string name="browse_layout_gallery">Galerij</string>
-    <string name="browse_layout_original">Origineel</string>
     <string name="skin_modern">Modern</string>
     <string name="skin_retro">Klassieke radio</string>
     <string name="skin_synthpop">Synthpop</string>

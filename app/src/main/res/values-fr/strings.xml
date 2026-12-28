@@ -2,7 +2,6 @@
     <string name="shuffle_label">Aléatoire</string>
     <string name="settings">Réglages</string>
     <string name="games">Jeux</string>
-    <string name="browse">Parcourir</string>
     <string name="favourites">Favoris</string>
     <string name="favourite">Favori</string>
     <string name="choose_game">Choisir un jeu</string>
@@ -38,7 +37,6 @@
     <string name="saved_unavailable_hint">Les stations réapparaîtront quand leurs sources fonctionneront.</string>
     <string name="no_saved_hint">Touchez le cœur d’une station pour l’enregistrer ici.</string>
     <string name="no_stations_for_game">Aucune station lisible pour ce jeu</string>
-    <string name="stations">Stations</string>
     <string name="excluded">Exclu</string>
     <string name="playing">En lecture</string>
     <string name="restore_title">Rétablir %1$s ?</string>
@@ -55,14 +53,12 @@
     <string name="find_radios_hint">Recherchez des enregistrements lisibles de vos stations.</string>
     <string name="no_radios">Aucune station trouvée</string>
     <string name="stations_checked">%1$d stations vérifiées sur %2$d</string>
-    <string name="choose_game_current">Choisir un jeu. Jeu actuel : %1$s</string>
     <string name="open_player">Ouvrir le lecteur</string>
     <string name="open_player_station">Ouvrir le lecteur : %1$s, %2$s</string>
     <string name="next_station">Station suivante</string>
     <string name="previous_station">Station précédente</string>
     <string name="play">Lecture</string>
     <string name="pause">Pause</string>
-    <string name="close_game_picker">Fermer le choix du jeu</string>
     <string name="shuffle_all_description">Aléatoire sur tous les jeux. Appui long pour les options.</string>
     <string name="shuffle_game_description">Aléatoire dans le jeu actuel. Appui long pour les options.</string>
     <string name="shuffle_favourites_description">Aléatoire dans les favoris. Appui long pour les options.</string>
@@ -164,9 +160,6 @@
     <string name="shuffle_close_hint">Fermer l’astuce</string>
     <string name="source_hold_hint">Appui long sur Lecture ou sur une station pour choisir une autre source.</string>
     <string name="skin_heading">Style du lecteur</string>
-    <string name="browse_layout_heading">Présentation</string>
-    <string name="browse_layout_gallery">Galerie</string>
-    <string name="browse_layout_original">Original</string>
     <string name="skin_modern">Moderne</string>
     <string name="skin_retro">Radio classique</string>
     <string name="skin_synthpop">Synthpop</string>

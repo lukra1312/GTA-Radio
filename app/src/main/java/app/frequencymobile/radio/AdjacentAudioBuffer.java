@@ -32,7 +32,8 @@ import java.util.function.BooleanSupplier;
 @UnstableApi
 final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
     private static final long TARGET_BUFFER_US = 2_000_000;
-    private static final long MAX_AGE_MS = 20_000;
+    /** A station may start this far behind its broadcast. Longer saves data, as preloads are fetched again less often. */
+    private static final long MAX_AGE_MS = 45_000;
     private static final long PROBE_WAIT_MS = 10_000;
     private static final long PROBE_TIMEOUT_MS = 18_000;
     private static final long PROBE_MIN_PLAYBACK_BUFFER_MS = 8_000;

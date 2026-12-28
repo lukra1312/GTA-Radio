@@ -37,6 +37,8 @@ android {
             // Installs next to the original app, which has another signature.
             applicationIdSuffix '.dial'
             signingConfig signingConfigs.findByName('release')
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         diagnostic {
             initWith release

@@ -2,7 +2,6 @@
     <string name="shuffle_label">Shuffle</string>
     <string name="settings">Settings</string>
     <string name="games">Games</string>
-    <string name="browse">Browse</string>
     <string name="favourites">Favourites</string>
     <string name="favourite">Favourite</string>
     <string name="choose_game">Choose a game</string>
@@ -38,7 +37,6 @@
     <string name="saved_unavailable_hint">Stations return here when their sources are working.</string>
     <string name="no_saved_hint">Tap the heart on a station to save it here.</string>
     <string name="no_stations_for_game">No playable stations for this game</string>
-    <string name="stations">Stations</string>
     <string name="excluded">Excluded</string>
     <string name="playing">Playing</string>
     <string name="restore_title">Restore %1$s to playback?</string>
@@ -55,14 +53,12 @@
     <string name="find_radios_hint">Scan for playable recordings of your radio stations.</string>
     <string name="no_radios">No radios found</string>
     <string name="stations_checked">%1$d of %2$d stations checked</string>
-    <string name="choose_game_current">Choose a game. Current game %1$s</string>
     <string name="open_player">Open now playing</string>
     <string name="open_player_station">Open now playing: %1$s, %2$s</string>
     <string name="next_station">Next station</string>
     <string name="previous_station">Previous station</string>
     <string name="play">Play</string>
     <string name="pause">Pause</string>
-    <string name="close_game_picker">Close game picker</string>
     <string name="shuffle_all_description">Shuffle all games. Long press for options.</string>
     <string name="shuffle_game_description">Shuffle current game. Long press for options.</string>
     <string name="shuffle_favourites_description">Shuffle favourites. Long press for options.</string>
