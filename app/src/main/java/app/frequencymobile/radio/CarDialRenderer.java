@@ -33,8 +33,8 @@ final class CarDialRenderer {
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF box = new RectF();
     private final List<Slot> slots = new ArrayList<>();
-    /** Base length for text, and the height available to the wheel. */
-    private final float unit, ringHeight;
+    /** Base length for text, and the outer diameter of the wheel. */
+    private final float unit, ringSize;
     private final float centreX, centreY, logoSize;
     private final float[] ringX, ringY;
 
@@ -59,12 +59,13 @@ final class CarDialRenderer {
         boolean wheel = theme.wheel();
         portrait = !square && area.height() > area.width() * 1.1f;
         unit = portrait ? Math.min(area.width() * .8f, area.height() * .6f) : area.height();
-        ringHeight = portrait ? Math.min(area.height() * .72f, area.width() * 1.35f) : area.height();
+        ringSize = Math.min(area.width(), area.height() * (portrait ? .72f : 1));
         centreX = (area.left + area.right) / 2;
         centreY = area.top + area.height() * (portrait ? wheel ? .58f : .49f : square || wheel ? .5f : .45f);
-        logoSize = square ? area.width() * (wheel ? .42f : .5f)
-                : portrait ? Math.min(area.width() * (wheel ? .46f : .66f), area.height() * .46f)
-                : Math.min(area.height() * (wheel ? .42f : .62f), area.width() * (wheel ? .3f : .38f));
+        logoSize = wheel ? ringSize * (square ? .42f : .46f)
+                : square ? area.width() * .5f
+                : portrait ? Math.min(area.width() * .66f, area.height() * .46f)
+                : Math.min(area.height() * .62f, area.width() * .38f);
         ringX = wheel ? new float[Math.max(1, items.size())] : null;
         ringY = wheel ? new float[ringX.length] : null;
         if (wheel) placeRing();
@@ -119,7 +120,7 @@ final class CarDialRenderer {
         if (square) return;
         Item current = items.get(Math.floorMod(Math.round(position), items.size()));
         boolean wheel = theme.wheel();
-        float base = wheel ? centreY + logoSize * .5f + unit * .03f
+        float base = wheel ? centreY + logoSize * .4f + unit * .03f
                 : portrait ? centreY + logoSize * .41f + unit * .19f : area.top + area.height() * .895f;
         label(canvas, current.name, base, unit * (wheel ? .066f : .092f), 1);
         String line = current.detail == null ? status
@@ -164,31 +165,22 @@ final class CarDialRenderer {
         slots.add(new Slot(index, 0, centreX, centreY - (square ? 0 : logoSize * .1f), logoSize * pulse, 1));
     }
 
-    /** Spreads the stations evenly along an ellipse, starting at the top. */
+    /** Spreads the stations evenly around a circle, starting at the top. */
     private void placeRing() {
-        float icon = ringIcon();
-        float radiusX = Math.min(area.width() / 2 - icon * .7f, square || portrait ? area.width() : area.height() * .95f);
-        float radiusY = ringHeight / 2 - icon * .7f;
-        int steps = 720, count = ringX.length;
-        float[] length = new float[steps + 1];
-        for (int i = 1; i <= steps; i++) {
-            double a = 2 * Math.PI * (i - 1) / steps, b = 2 * Math.PI * i / steps;
-            length[i] = length[i - 1] + (float) Math.hypot(radiusX * (Math.sin(b) - Math.sin(a)),
-                    radiusY * (Math.cos(b) - Math.cos(a)));
-        }
-        int sample = 0;
+        float radius = ringRadius();
+        int count = ringX.length;
         for (int i = 0; i < count; i++) {
-            while (length[sample] < length[steps] * i / count) sample++;
-            double angle = 2 * Math.PI * sample / steps;
-            ringX[i] = centreX + radiusX * (float) Math.sin(angle);
-            ringY[i] = centreY - radiusY * (float) Math.cos(angle);
+            double angle = 2 * Math.PI * i / count;
+            ringX[i] = centreX + radius * (float) Math.sin(angle);
+            ringY[i] = centreY - radius * (float) Math.cos(angle);
         }
     }
 
+    private float ringRadius() { return ringSize / 2 - ringIcon() * .7f; }
+
     private float ringIcon() {
-        float height = ringHeight, width = Math.min(area.width(), height * 2.1f);
-        float around = (float) Math.PI * (width + height) / 2 * .8f;
-        return Math.min(Math.min(height, width) * .17f, around / Math.max(1, items.size()) * .92f);
+        float around = (float) Math.PI * ringSize * .8f;
+        return Math.min(ringSize * (square ? .17f : .12f), around / Math.max(1, items.size()) * .92f);
     }
 
     // ---- Drawing helpers ----
@@ -245,8 +237,12 @@ final class CarDialRenderer {
     private void label(Canvas canvas, String value, float baseline, float size, float opacity) {
         if (value == null || value.isEmpty()) return;
         text.setTextSize(size);
-        float limit = theme.wheel() ? Math.min(area.width(), ringHeight * 2) * (portrait ? .66f : .6f)
-                : area.width() * .9f;
+        float limit = area.width() * .9f;
+        if (theme.wheel()) {
+            // Ends before the enlarged logo of the current station.
+            float inner = ringRadius() - ringIcon() * .7f, below = baseline - centreY;
+            limit = 2 * (float) Math.sqrt(Math.max(0, inner * inner - below * below));
+        }
         float width = text.measureText(value);
         if (width > limit) text.setTextSize(size * limit / width);
         text.setColor(Math.round(255 * opacity) << 24 | 0xffffff);
