@@ -20,6 +20,9 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    // SoundPool opens the tuning sounds as file descriptors, which fails for compressed files.
+    androidResources { noCompress += 'flac' }
+
     signingConfigs {
         // Set by the release workflow. Without a keystore, release builds stay unsigned.
         if (System.getenv('SIGNING_KEYSTORE_FILE')) {
