@@ -15,7 +15,9 @@
     <string name="game_hidden">%1$s, ausgeblendet</string>
     <string name="keep_one_game">Mindestens ein Spiel muss bleiben</string>
     <string name="show_all_stations">Alle Sender anzeigen</string>
-    <string name="hide_game">Aus der Auswahl ausblenden</string>
+    <string name="hide_game">Ausblenden</string>
+    <string name="hide_game_effect">Nur hier nicht zeigen. Favoriten bleiben.</string>
+    <string name="game_hold_hint">Spiel lange drücken: Sender anzeigen oder Spiel ausblenden.</string>
     <string name="load_for_road">Für unterwegs laden</string>
     <string name="load_progress">%1$d von 60 Min. geladen</string>
     <string name="load_ready">60 Min. ohne Internet bereit</string>
@@ -45,7 +47,8 @@
     <string name="exclude_game_message">Alle Sender dieses Spiels werden übersprungen und aus den Favoriten entfernt. Du kannst das Spiel jederzeit wiederherstellen.</string>
     <string name="keep_excluded">Ausgeschlossen lassen</string>
     <string name="restore_game">Spiel wiederherstellen</string>
-    <string name="exclude_game">Spiel ausschließen</string>
+    <string name="exclude_game">Nie abspielen</string>
+    <string name="exclude_game_effect">Auch nicht bei Zufall und im Auto. Favoriten daraus werden gelöscht.</string>
     <string name="restore">Wiederherstellen</string>
     <string name="excluded_tap_restore">%1$s, ausgeschlossen. Zum Wiederherstellen tippen.</string>
     <string name="restore_station_message">Du kannst diesen Sender dann wieder auswählen. Auch Zufall, Weiter und Zurück nutzen ihn wieder.</string>

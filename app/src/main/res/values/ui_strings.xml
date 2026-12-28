@@ -15,7 +15,9 @@
     <string name="game_hidden">%1$s, hidden</string>
     <string name="keep_one_game">At least one game has to stay</string>
     <string name="show_all_stations">Show all stations</string>
-    <string name="hide_game">Hide from the selection</string>
+    <string name="hide_game">Hide</string>
+    <string name="hide_game_effect">Only removed from this selection. Favourites are kept.</string>
+    <string name="game_hold_hint">Hold a game to list its stations or to hide it.</string>
     <string name="load_for_road">Load for the road</string>
     <string name="load_progress">%1$d of 60 min loaded</string>
     <string name="load_ready">60 min ready without internet</string>
@@ -45,7 +47,8 @@
     <string name="exclude_game_message">All stations in this game will be skipped and removed from Favourites. You can restore the game at any time.</string>
     <string name="keep_excluded">Keep excluded</string>
     <string name="restore_game">Restore game</string>
-    <string name="exclude_game">Exclude game</string>
+    <string name="exclude_game">Never play</string>
+    <string name="exclude_game_effect">Also skipped by shuffle and in the car. Its favourites are deleted.</string>
     <string name="restore">Restore</string>
     <string name="excluded_tap_restore">%1$s, excluded. Tap to restore.</string>
     <string name="restore_station_message">You’ll be able to select this station again. Shuffle, Next and Previous will include it too.</string>

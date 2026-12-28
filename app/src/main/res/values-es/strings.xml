@@ -15,7 +15,9 @@
     <string name="game_hidden">%1$s, oculto</string>
     <string name="keep_one_game">Debe quedar al menos un juego</string>
     <string name="show_all_stations">Mostrar todas las emisoras</string>
-    <string name="hide_game">Ocultar de la selección</string>
+    <string name="hide_game">Ocultar</string>
+    <string name="hide_game_effect">Solo deja de aparecer en esta selección. Los favoritos se conservan.</string>
+    <string name="game_hold_hint">Mantén pulsado un juego para ver sus emisoras u ocultarlo.</string>
     <string name="load_for_road">Cargar para el camino</string>
     <string name="load_progress">%1$d de 60 min cargados</string>
     <string name="load_ready">60 min listos sin internet</string>
@@ -45,7 +47,8 @@
     <string name="exclude_game_message">Se omitirán todas las emisoras de este juego y se quitarán de favoritos. Puedes restaurarlo cuando quieras.</string>
     <string name="keep_excluded">Mantener excluido</string>
     <string name="restore_game">Restaurar juego</string>
-    <string name="exclude_game">Excluir juego</string>
+    <string name="exclude_game">No reproducir nunca</string>
+    <string name="exclude_game_effect">Tampoco en modo aleatorio ni en el coche. Se eliminan sus favoritos.</string>
     <string name="restore">Restaurar</string>
     <string name="excluded_tap_restore">%1$s, excluido. Toca para restaurar.</string>
     <string name="restore_station_message">Podrás volver a elegir esta emisora. Aleatorio, Siguiente y Anterior también la incluirán.</string>

@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
     private static final String CHANGELOG_DISMISSED = "changelog_dismissed_release";
     // Bump this when publishing new notes without changing the Android version code.
     private static final int CHANGELOG_REVISION = 3;
+    private static final String GAME_HINT_SEEN = "game_hint_seen";
     private static final String SHUFFLE_HINT_DISABLED = "shuffle_hint_disabled";
     private static final String SHUFFLE_FAVOURITES_HINT_SEEN = "shuffle_favourites_hint_seen";
     private static final String SOURCE_HINT_DISABLED = "source_hint_disabled";
@@ -82,6 +83,8 @@ public final class MainActivity extends Activity {
     private static final int CORAL = 0xffff836d;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+    /** Two lines below a game logo, in dp. */
+    private static final int CAPTION_HEIGHT = 32;
 
     private final List<Tile> visibleTiles = new ArrayList<>();
     private final List<GameCard> visibleGameCards = new ArrayList<>();
@@ -92,6 +95,7 @@ public final class MainActivity extends Activity {
     private final Runnable discoveryListener = this::refreshDiscovery;
     private SharedPreferences preferences;
     private Set<String> favourites;
+    private View gameHint;
     private Catalog.Game game;
     /** Game whose blurred logo is behind the game selection, or null for a plain background. */
     private Catalog.Game backdropGame;
@@ -190,13 +194,13 @@ public final class MainActivity extends Activity {
 
         tabs = horizontal();
         tabs.setPadding(dp(14), 0, dp(14), 0);
-        root.addView(tabs, new LinearLayout.LayoutParams(MATCH, dp(58)));
+        root.addView(tabs, new LinearLayout.LayoutParams(MATCH, dp(58 + growth(13))));
         discoveryFooter = newDiscoveryFooter();
         discoveryFooter.setTextColor(WARM_MUTED);
         discoveryFooter.setBackground(background(GALLERY_PANEL, 6, 0));
         root.addView(discoveryFooter, new LinearLayout.LayoutParams(MATCH, WRAP));
         mini = new Controls(false);
-        LinearLayout.LayoutParams miniMargin = new LinearLayout.LayoutParams(MATCH, dp(64));
+        LinearLayout.LayoutParams miniMargin = new LinearLayout.LayoutParams(MATCH, dp(64 + growth(28)));
         miniMargin.setMargins(dp(12), dp(6), dp(12), dp(2));
         root.addView(mini.container, root.indexOfChild(tabs), miniMargin);
         renderTabs();
@@ -694,7 +698,7 @@ public final class MainActivity extends Activity {
         }
         int width = getResources().getConfiguration().screenWidthDp;
         int columns = width >= 750 ? 4 : width >= 560 ? 3 : 2;
-        int height = browsingFavourites ? 119 : 110;
+        int height = browsingFavourites ? 119 + growth(46) : 110 + growth(31);
         renderGrid(stations.size(), columns, height, index -> {
             Tile tile = new Tile(stations.get(index));
             visibleTiles.add(tile);
@@ -735,7 +739,7 @@ public final class MainActivity extends Activity {
             label.setPaddingRelative(0, 0, dp(10), 0);
             back.addView(label);
             clickable(back, getString(R.string.back_to_games), () -> showTab(false), Color.TRANSPARENT, 10, 0);
-            actions.addView(back, new LinearLayout.LayoutParams(WRAP, dp(48)));
+            actions.addView(back, new LinearLayout.LayoutParams(WRAP, dp(48 + growth(19))));
             actions.addView(new View(this), space);
         } else {
             TextView heading = text(getString(browsingGames ? R.string.choose_game : R.string.favourites), 30, WARM_TEXT, true);
@@ -746,7 +750,7 @@ public final class MainActivity extends Activity {
         }
         actions.addView(iconButton(SETTINGS, WARM_TEXT, getString(R.string.settings), this::showSettings, 0, 12),
                 new LinearLayout.LayoutParams(dp(48), dp(48)));
-        header.addView(actions, new LinearLayout.LayoutParams(MATCH, dp(stationsPage ? 50 : 62)));
+        header.addView(actions, new LinearLayout.LayoutParams(MATCH, dp(stationsPage ? 50 + growth(19) : 62 + growth(35))));
         if (!stationsPage) return;
 
         LinearLayout summary = horizontal();
@@ -783,6 +787,7 @@ public final class MainActivity extends Activity {
         }
         List<Catalog.Game> entries = catalog.selectableGames();
         int width = getResources().getConfiguration().screenWidthDp;
+        if (!preferences.getBoolean(GAME_HINT_SEEN, false)) renderGameHint();
         LinearLayout saved = horizontal();
         saved.setGravity(Gravity.CENTER);
         saved.addView(new RadioGraphic(this, HEART, Color.WHITE, 22), new LinearLayout.LayoutParams(dp(26), MATCH));
@@ -794,13 +799,29 @@ public final class MainActivity extends Activity {
         savedSize.bottomMargin = dp(10);
         content.addView(saved, savedSize);
         int columns = gameColumns(width);
-        int height = 112;
+        int height = 112 + growth(CAPTION_HEIGHT);
         renderGrid(entries.size(), columns, height, index -> {
             Catalog.Game entry = entries.get(index);
             GameCard card = new GameCard(entry, availableIn(entry));
             visibleGameCards.add(card);
             return card.container;
         });
+    }
+
+    /** Explains the long press until the listener closes the tip or opens the menu. */
+    private void renderGameHint() {
+        LinearLayout hint = horizontal();
+        hint.setBackground(background(GALLERY_PANEL, 12, CORAL));
+        hint.setPaddingRelative(dp(14), dp(4), 0, dp(4));
+        hint.addView(text(getString(R.string.game_hold_hint), 14, WARM_TEXT, false), new LinearLayout.LayoutParams(0, WRAP, 1));
+        hint.addView(iconButton(CLOSE, WARM_MUTED, getString(R.string.shuffle_close_hint), () -> {
+            preferences.edit().putBoolean(GAME_HINT_SEEN, true).apply();
+            content.removeView(hint);
+        }, 0, 18), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(MATCH, WRAP);
+        size.bottomMargin = dp(10);
+        gameHint = hint;
+        content.addView(hint, size);
     }
 
     private List<Catalog.Game> shownGames() {
@@ -826,13 +847,13 @@ public final class MainActivity extends Activity {
         FrameLayout face = new FrameLayout(this);
         ImageView logo = Artwork.image(this, entry.art("logo"));
         FrameLayout.LayoutParams logoSize = new FrameLayout.LayoutParams(MATCH, MATCH);
-        logoSize.setMargins(dp(12), dp(12), dp(12), dp(36));
+        logoSize.setMargins(dp(12), dp(12), dp(12), dp(CAPTION_HEIGHT + growth(CAPTION_HEIGHT) + 4));
         face.addView(logo, logoSize);
         TextView name = text(caption, 12, Color.WHITE, false);
         name.setGravity(Gravity.CENTER);
         name.setMaxLines(2);
         name.setEllipsize(TextUtils.TruncateAt.END);
-        FrameLayout.LayoutParams nameSize = new FrameLayout.LayoutParams(MATCH, dp(32), Gravity.BOTTOM);
+        FrameLayout.LayoutParams nameSize = new FrameLayout.LayoutParams(MATCH, dp(CAPTION_HEIGHT + growth(CAPTION_HEIGHT)), Gravity.BOTTOM);
         nameSize.setMargins(dp(4), 0, dp(4), dp(3));
         face.addView(name, nameSize);
         return face;
@@ -890,16 +911,36 @@ public final class MainActivity extends Activity {
 
     private void gameMenu(Catalog.Game entry) {
         dismissControlHint();
-        String[] actions = {getString(R.string.show_all_stations), getString(R.string.hide_game),
-                getString(R.string.exclude_game)};
-        new AlertDialog.Builder(this).setTitle(entry.name)
-                .setItems(actions, (dialog, choice) -> {
+        preferences.edit().putBoolean(GAME_HINT_SEEN, true).apply();
+        if (gameHint != null) content.removeView(gameHint);
+        CharSequence[] actions = {getString(R.string.show_all_stations),
+                explained(R.string.hide_game, R.string.hide_game_effect),
+                explained(R.string.exclude_game, R.string.exclude_game_effect)};
+        AlertDialog.Builder menu = new AlertDialog.Builder(this);
+        var items = new android.widget.ArrayAdapter<>(menu.getContext(), android.R.layout.select_dialog_item, actions) {
+            @Override public View getView(int position, View recycled, ViewGroup parent) {
+                View item = super.getView(position, recycled, parent);
+                item.setPadding(item.getPaddingLeft(), dp(10), item.getPaddingRight(), dp(10));
+                return item;
+            }
+        };
+        menu.setTitle(entry.name)
+                .setAdapter(items, (dialog, choice) -> {
                     if (choice == 0) selectGame(entry);
                     else if (choice == 1) toggleGame(entry);
                     else gameOptions(entry);
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();
+    }
+
+    /** A menu entry with a smaller line below that says what it does. */
+    private CharSequence explained(int action, int effect) {
+        String name = getString(action);
+        var label = new android.text.SpannableString(name + "\n" + getString(effect));
+        label.setSpan(new android.text.style.RelativeSizeSpan(.78f), name.length() + 1, label.length(), 0);
+        label.setSpan(new android.text.style.ForegroundColorSpan(MUTED), name.length() + 1, label.length(), 0);
+        return label;
     }
 
     /** @return whether the game is shown afterwards */
@@ -925,7 +966,7 @@ public final class MainActivity extends Activity {
         for (int first = 0; first < catalog.games.size(); first += columns) {
             LinearLayout row = horizontal();
             for (int column = 0; column < columns; column++) {
-                LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(104), 1);
+                LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(104 + growth(CAPTION_HEIGHT)), 1);
                 size.setMargins(column == 0 ? 0 : dp(8), 0, 0, dp(8));
                 int index = first + column;
                 row.addView(index < catalog.games.size() ? gameChoice(catalog.games.get(index)) : new View(this), size);
@@ -1159,7 +1200,7 @@ public final class MainActivity extends Activity {
                     glass.setBackground(FrostedCard.station(station.id, image, accent(station.game))));
             container.addView(glass, new FrameLayout.LayoutParams(MATCH, MATCH));
             FrameLayout.LayoutParams logoSize = new FrameLayout.LayoutParams(MATCH, MATCH);
-            logoSize.setMargins(dp(20), dp(20), dp(20), dp(browsingFavourites ? 38 : 25));
+            logoSize.setMargins(dp(20), dp(20), dp(20), dp(browsingFavourites ? 38 + growth(46) : 25 + growth(31)));
             improveLogoContrast(logo, station, 6);
             if (station.darkLogo) {
                 logo.setBackground(glassSurface(8, 0xe8e9ded7, 0xe0bbb5be, 0x60ffffff));
@@ -1332,7 +1373,7 @@ public final class MainActivity extends Activity {
             words.addView(status);
             open.addView(words, new LinearLayout.LayoutParams(0, WRAP, 1));
             clickable(open, getString(R.string.open_player), MainActivity.this::showNowPlaying, 0, 12, 0);
-            row.addView(open, new LinearLayout.LayoutParams(0, dp(56), 1));
+            row.addView(open, new LinearLayout.LayoutParams(0, dp(56 + growth(28)), 1));
             shuffleButton = new ShuffleButton(new RadioGraphic(MainActivity.this, SHUFFLE,
                     WARM_TEXT, 22), MATCH, 0, 18, 0);
             row.addView(shuffleButton, new LinearLayout.LayoutParams(dp(44), dp(52)));
@@ -2364,6 +2405,11 @@ public final class MainActivity extends Activity {
 
     private int accent(Catalog.Game game) {
         return Catalog.DEFAULT_GAME.equals(game.id) ? CORAL : game.color;
+    }
+
+    /** Extra height in dp that text of this height needs when the system font is enlarged. */
+    private int growth(int textHeight) {
+        return Math.max(0, Math.round(textHeight * (getResources().getConfiguration().fontScale - 1)));
     }
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }

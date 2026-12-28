@@ -15,7 +15,9 @@
     <string name="game_hidden">%1$s, verborgen</string>
     <string name="keep_one_game">Er moet minstens één game blijven</string>
     <string name="show_all_stations">Alle zenders tonen</string>
-    <string name="hide_game">Verbergen in de selectie</string>
+    <string name="hide_game">Verbergen</string>
+    <string name="hide_game_effect">Alleen hier niet tonen. Favorieten blijven bewaard.</string>
+    <string name="game_hold_hint">Houd een game ingedrukt om de zenders te zien of de game te verbergen.</string>
     <string name="load_for_road">Laden voor onderweg</string>
     <string name="load_progress">%1$d van 60 min geladen</string>
     <string name="load_ready">60 min klaar zonder internet</string>
@@ -45,7 +47,8 @@
     <string name="exclude_game_message">Alle zenders van deze game worden overgeslagen en uit Favorieten verwijderd. Je kunt de game altijd herstellen.</string>
     <string name="keep_excluded">Uitgesloten houden</string>
     <string name="restore_game">Game herstellen</string>
-    <string name="exclude_game">Game uitsluiten</string>
+    <string name="exclude_game">Nooit afspelen</string>
+    <string name="exclude_game_effect">Ook niet bij shuffle en in de auto. Favorieten uit deze game worden verwijderd.</string>
     <string name="restore">Herstellen</string>
     <string name="excluded_tap_restore">%1$s, uitgesloten. Tik om te herstellen.</string>
     <string name="restore_station_message">Je kunt deze zender weer kiezen. Shuffle, Volgende en Vorige gebruiken hem ook weer.</string>

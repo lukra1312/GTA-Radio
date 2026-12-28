@@ -15,7 +15,9 @@
     <string name="game_hidden">%1$s, nascosto</string>
     <string name="keep_one_game">Deve restare almeno un gioco</string>
     <string name="show_all_stations">Mostra tutte le stazioni</string>
-    <string name="hide_game">Nascondi dalla selezione</string>
+    <string name="hide_game">Nascondi</string>
+    <string name="hide_game_effect">Rimosso solo da questa selezione. I preferiti restano.</string>
+    <string name="game_hold_hint">Tieni premuto un gioco per vedere le sue stazioni o nasconderlo.</string>
     <string name="load_for_road">Carica per il viaggio</string>
     <string name="load_progress">%1$d di 60 min caricati</string>
     <string name="load_ready">60 min pronti senza internet</string>
@@ -45,7 +47,8 @@
     <string name="exclude_game_message">Tutte le stazioni di questo gioco verranno saltate e tolte dai preferiti. Puoi ripristinare il gioco in qualsiasi momento.</string>
     <string name="keep_excluded">Lascia escluso</string>
     <string name="restore_game">Ripristina gioco</string>
-    <string name="exclude_game">Escludi gioco</string>
+    <string name="exclude_game">Non riprodurre mai</string>
+    <string name="exclude_game_effect">Nemmeno con la riproduzione casuale o in auto. I suoi preferiti vengono eliminati.</string>
     <string name="restore">Ripristina</string>
     <string name="excluded_tap_restore">%1$s, escluso. Tocca per ripristinare.</string>
     <string name="restore_station_message">Potrai scegliere di nuovo questa stazione. La includeranno anche Casuale, Avanti e Indietro.</string>

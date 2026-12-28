@@ -15,7 +15,9 @@
     <string name="game_hidden">%1$s, masqué</string>
     <string name="keep_one_game">Au moins un jeu doit rester</string>
     <string name="show_all_stations">Afficher toutes les stations</string>
-    <string name="hide_game">Masquer de la sélection</string>
+    <string name="hide_game">Masquer</string>
+    <string name="hide_game_effect">Retiré de cette sélection seulement. Les favoris sont conservés.</string>
+    <string name="game_hold_hint">Appui long sur un jeu : afficher ses stations ou le masquer.</string>
     <string name="load_for_road">Charger pour la route</string>
     <string name="load_progress">%1$d min sur 60 chargées</string>
     <string name="load_ready">60 min prêtes sans internet</string>
@@ -45,7 +47,8 @@
     <string name="exclude_game_message">Toutes les stations de ce jeu seront ignorées et retirées des favoris. Vous pouvez rétablir le jeu à tout moment.</string>
     <string name="keep_excluded">Garder exclu</string>
     <string name="restore_game">Rétablir le jeu</string>
-    <string name="exclude_game">Exclure le jeu</string>
+    <string name="exclude_game">Ne jamais lire</string>
+    <string name="exclude_game_effect">Ni en lecture aléatoire, ni en voiture. Ses favoris sont supprimés.</string>
     <string name="restore">Rétablir</string>
     <string name="excluded_tap_restore">%1$s, exclu. Touchez pour rétablir.</string>
     <string name="restore_station_message">Vous pourrez à nouveau choisir cette station. Aléatoire, Suivant et Précédent l’incluront aussi.</string>
