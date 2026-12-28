@@ -1,12 +1,12 @@
-### What’s new in 0.9.10
+### What’s different from the original app
 
-- **Exclude stations or games.** Long-press a station or game on your phone to exclude it from playback, Shuffle and Android Auto. Excluding it also removes affected favourites. Tap the grey icon to restore playback. Restoring a game preserves individual station exclusions.
-- **Choose how much data to use.** Wi-Fi defaults to High and mobile or metered networks to Balanced. Low prepares station links without preloading audio, so switching can take longer. All three modes keep the same playback quality.
-- **Automatic playback recovery.** If two different stations fail within two minutes, the app refreshes the playback session and retries. It also retries failed connections when the network changes during tuning.
-- **Improved Wi-Fi connectivity.** On eligible Wi-Fi networks, the app can retry over IPv4 after a timeout. VPN routing stays in place.
-- **Better diagnostics.** Playback details shows data per listening hour and saves the last failure across restarts. Discovery details includes network checks and troubleshooting suggestions.
-- **Simpler controls.** Shuffle choices stay open until you tap Close or dismiss the dialog. Settings opens over the radio skin.
+- **Station carousel.** Station logos on a blurred backdrop in the colours of each game, on the phone and in Android Auto.
+- **Game selection first.** The app opens with your games. Hide the ones you do not need at the bottom of the settings.
+- **Load for the road.** Loads up to 60 minutes of the current station over Wi-Fi. Phones with little memory load less.
+- **Your language.** English, German, French, Spanish, Italian, Dutch and Polish.
 
 ### Installation
 
-Download **GTA-Radio-0.9.10-beta-universal.apk** below and install it over your existing official beta to keep your settings and favourites. Requires Android 8.0 or newer and an internet connection.
+Download the **universal.apk** below. Requires Android 8.0 or newer and an internet connection. The app installs next to the original GTA Radio and next to test builds, and does not take over their settings or favourites. Later releases install over this one and keep both.
+
+Unofficial fan app. Source code under GPL-3.0; game names, artwork and recordings belong to their rights holders.

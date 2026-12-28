@@ -8,6 +8,8 @@ Tune into the radio stations of Grand Theft Auto on Android. Pick a game, turn t
 
 With **Android Auto**, you can tune in from your car’s display and bring the GTA radio experience to your real-life drive.
 
+This is a modified version of [liongalahad/GTA-Radio](https://github.com/liongalahad/GTA-Radio) with a station carousel for phone and car, a game selection, loading for the road and seven languages. It installs next to the original app and does not replace it.
+
 ## Find your station
 
 - **Browse by game.** Find familiar stations or spin the shuffle dial to hear something new.
@@ -29,7 +31,7 @@ The app checks saved recordings, then tries up to three YouTube IDs per station 
 
 ## Set up Android Auto
 
-1. Install GTA Radio from the [GitHub release](https://github.com/liongalahad/GTA-Radio/releases/latest).
+1. Install GTA Radio from this repository’s [releases](https://github.com/lukra1312/GTA-Radio/releases/latest).
 2. On your phone, open **Settings** and search for **Android Auto**.
 3. Scroll to **About** and tap **Version** to expand it. Tap **Version and permission info** 10 times, then tap **OK** to enable developer settings.
 4. In Android Auto settings, on the top-right corner, open **⋮ → Developer settings** and turn on **Unknown sources**. This allows Android Auto to show the GitHub build.
@@ -57,24 +59,35 @@ The app follows the system language: English, German, French, Spanish, Italian, 
 
 If a scan pauses, open **Settings → Radio library → Discovery details → Copy report**. The summary groups repeated errors, lists one example for each group and is capped at 4,000 characters. It includes your phone model, Android build and language. Review it before sharing. The app does not send the report anywhere.
 
-When you open the phone app, it checks GitHub's latest published release if at least 24 hours have passed since the last attempt. **Settings → Check for updates** checks immediately. When an update is available, **View release** opens its GitHub page and **Download APK** opens the direct download when there is a single universal APK. Releases marked as pre-releases on GitHub are excluded.
+When you open the phone app, it checks this repository's latest published release if at least 24 hours have passed since the last attempt. **Settings → Check for updates** checks immediately. When an update is available, **View release** opens its GitHub page and **Download APK** opens the direct download when there is a single universal APK. Releases marked as pre-releases on GitHub are excluded.
 
 
 ### Maintaining the station list
 
 [station-sources.json](app/src/main/assets/station-sources.json) contains video IDs, with the preferred upload first. For an update, keep the same station keys, use one to three distinct IDs for each and increment the integer `version`. Each video ID must appear only once across the file. Run `./gradlew :app:testDebugUnitTest` before publishing.
 
-At the start of a scan, the app checks for a newer list if the last successful check was at least seven days ago. The app reads from the main branch. Partial, invalid or older lists are ignored. The APK includes a local copy so a GitHub outage does not prevent station checks. The list contains no audio. YouTube access is still required.
+At the start of a scan, the app checks for a newer list if the last successful check was at least seven days ago. The app reads from the main branch of the [original project](https://github.com/liongalahad/GTA-Radio), so its corrections arrive here too. A list whose station keys differ from the app's own catalogue is ignored, so adding stations here cuts that connection. Partial, invalid or older lists are ignored. The APK includes a local copy so a GitHub outage does not prevent station checks. The list contains no audio. YouTube access is still required.
 
 ## Get the app
 
-Download the signed universal APK from [GTA Radio 0.9.10 beta](https://github.com/liongalahad/GTA-Radio/releases/tag/v0.9.10-beta).
+Download the universal APK from the [latest release](https://github.com/lukra1312/GTA-Radio/releases/latest) of this repository. The [original app](https://github.com/liongalahad/GTA-Radio/releases) has its own releases without the changes described above.
 
 To build the app from source, open the project in Android Studio with JDK 21 and Android SDK Platform 37, then run the `app` configuration.
 
+### Publishing a release
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle` and update `release/BETA-RELEASE-NOTES.md`.
+2. Push a tag that matches the version, such as `v0.10.0-beta` for `0.10.0 beta`.
+
+The release workflow then tests, builds, signs and publishes the APK. It needs two repository secrets: `SIGNING_KEYSTORE`, a Base64-encoded PKCS12 keystore with the key `gta-radio`, and `SIGNING_PASSWORD`. Keep a copy of both elsewhere. Without them, nobody can publish an update that installs over earlier releases.
+
+## Licence
+
+This version of GTA Radio as a whole is distributed under the [GNU General Public License 3.0](LICENSE), because it includes GPL-3.0 components. Parts adapted from ShrikarT’s project remain available under their [MIT notice](UPSTREAM-LICENSE). Game names, logos, artwork and recordings are not covered. They belong to their respective rights holders.
+
 ## Credits
 
-GTA Radio adapts parts of the code, station catalogue, and artwork from ShrikarT’s GTA Radio Player. [Original project](https://github.com/ShrikarT/gta-radio-player) · [Upstream MIT notice](UPSTREAM-LICENSE)
+This version builds on [GTA Radio by liongalahad](https://github.com/liongalahad/GTA-Radio). GTA Radio adapts parts of the code, station catalogue, and artwork from ShrikarT’s GTA Radio Player. [Original project](https://github.com/ShrikarT/gta-radio-player) · [Upstream MIT notice](UPSTREAM-LICENSE)
 
 <details>
 <summary>Artwork, audio, and licence details</summary>

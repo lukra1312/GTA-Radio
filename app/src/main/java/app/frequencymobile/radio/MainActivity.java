@@ -532,7 +532,7 @@ public final class MainActivity extends Activity {
                 settingsInfoAction(R.string.android_auto_heading, R.string.android_auto_setup));
         addSettingsPair(library,
                 settingsInfoAction(R.string.credits_heading,
-                        R.string.credit_original_project, R.string.credit_fm_sweep),
+                        R.string.credit_original_project, R.string.credit_licence, R.string.credit_fm_sweep),
                 settingsAction(getString(R.string.check_updates), () -> updates.checkNow(true)));
         library.addView(settingsAction(getString(R.string.games_shown_heading), () -> {
             openDialog.dismiss();

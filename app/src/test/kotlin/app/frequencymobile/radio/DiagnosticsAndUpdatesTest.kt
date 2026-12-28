@@ -21,7 +21,7 @@ class DiagnosticsAndUpdatesTest {
     }
 
     @Test fun onlyLinkToUnambiguousUniversalApk() {
-        val base = "https://github.com/liongalahad/GTA-Radio/releases"
+        val base = "https://github.com/lukra1312/GTA-Radio/releases"
         val tag = "v0.9.6-beta"
         val asset = "GTA-Radio-0.9.6-beta-universal.apk"
         assertEquals("$base/download/$tag/$asset", releaseLink(tag, listOf(asset, "notes.txt")))

@@ -20,7 +20,24 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    signingConfigs {
+        // Set by the release workflow. Without a keystore, release builds stay unsigned.
+        if (System.getenv('SIGNING_KEYSTORE_FILE')) {
+            release {
+                storeFile file(System.getenv('SIGNING_KEYSTORE_FILE'))
+                storePassword System.getenv('SIGNING_PASSWORD')
+                keyAlias 'gta-radio'
+                keyPassword System.getenv('SIGNING_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
+        release {
+            // Installs next to the original app, which has another signature.
+            applicationIdSuffix '.dial'
+            signingConfig signingConfigs.findByName('release')
+        }
         diagnostic {
             initWith release
             applicationIdSuffix '.diagnostic'
