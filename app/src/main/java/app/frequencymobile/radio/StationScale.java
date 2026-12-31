@@ -1,18 +1,15 @@
 package app.frequencymobile.radio;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
 
 final class StationScale extends View {
     private static final int TICKS = 28;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int marks;
     private final int accent;
-    private ValueAnimator sweep;
     private float needle;
 
     StationScale(Context context, int marks, int accent) {
@@ -20,22 +17,6 @@ final class StationScale extends View {
         this.marks = marks;
         this.accent = accent;
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-    }
-
-    void tune(Catalog.Station station, boolean animate, boolean scanning) {
-        float target = station.game.stations.indexOf(station)
-                / (float) Math.max(1, station.game.stations.size() - 1);
-        if (sweep != null) sweep.cancel();
-        if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
-            position(target);
-            return;
-        }
-        sweep = scanning ? ValueAnimator.ofFloat(needle, 1f, 0f, target)
-                : ValueAnimator.ofFloat(needle, target);
-        sweep.setDuration(scanning ? TuningSound.SHUFFLE_MS : TuningSound.STEP_MS);
-        sweep.setInterpolator(new DecelerateInterpolator());
-        sweep.addUpdateListener(animation -> position((float) animation.getAnimatedValue()));
-        sweep.start();
     }
 
     void position(float fraction) {
@@ -65,10 +46,5 @@ final class StationScale extends View {
         paint.setColor(accent);
         paint.setStrokeWidth(Math.max(2f, y * .21f));
         canvas.drawLine(x, y * .24f, x, y * 1.76f, paint);
-    }
-
-    @Override protected void onDetachedFromWindow() {
-        if (sweep != null) sweep.cancel();
-        super.onDetachedFromWindow();
     }
 }

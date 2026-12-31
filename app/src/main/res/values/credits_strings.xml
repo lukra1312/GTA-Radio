@@ -2,4 +2,5 @@
     <string name="credits_heading">Credits</string>
     <string name="credit_original_project" translatable="false"><a href="https://github.com/ShrikarT/gta-radio-player">GTA Radio Player by ShrikarT</a> inspired this app. Parts of the code, artwork and station catalogue were adapted from the original project.</string>
     <string name="credit_fm_sweep" translatable="false">FM sweep uses an edited excerpt of <a href="https://freesound.org/s/805393/">COMRadio_Tuning, FM Radio_Nicholas Judy_TDC by Nicholas A. Judy</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</string>
+    <string name="credit_licence" translatable="false">This version builds on <a href="https://github.com/liongalahad/GTA-Radio">GTA Radio by liongalahad</a>. The app as a whole is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL 3.0</a>, without any warranty. <a href="https://github.com/lukra1312/GTA-Radio">Source code</a>. Game names, artwork and recordings belong to their rights holders.</string>
 </resources>

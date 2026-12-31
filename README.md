@@ -1,40 +1,49 @@
 <p align="center">
-  <img src="app/src/main/res/drawable-nodpi/radio_launcher_art.png" width="144" alt="GTA Radio icon">
+  <img src="app/src/main/res/drawable-nodpi/radio_launcher_art.webp" width="144" alt="GTA Radio icon">
 </p>
 
 # GTA Radio
 
 Listen to GTA radio on your Android phone or through **Android Auto**. Pick a game and tune in mid-broadcast. The catalogue lists **165 stations across 12 games**, from the original GTA to GTA VI.
 
-**[Download the latest APK](https://github.com/liongalahad/GTA-Radio/releases/latest)** · [What’s new in 0.9.11 beta](release/BETA-RELEASE-NOTES.md) · [Android Auto setup](#set-up-android-auto)
+**[Download the latest APK](https://github.com/lukra1312/GTA-Radio/releases/latest)** · [What’s new in 0.9.11 beta](release/BETA-RELEASE-NOTES.md) · [Android Auto setup](#set-up-android-auto)
+
+This is a modified version of [liongalahad/GTA-Radio](https://github.com/liongalahad/GTA-Radio) with a station carousel for phone and car, a game selection, loading for the road and seven languages. It installs next to the original app and does not replace it.
+
+## Find your station
+
+- **Browse by game.** Find familiar stations or spin the shuffle dial to hear something new.
+- **Make it your radio.** Save favourites and pick your tuning sound.
+- **Skip stations or entire games.** Long-press to exclude them from playback and Favourites. Tap a grey icon to restore it. Restoring a game preserves individual exclusions.
+- **Ride out dead spots.** Load up to 60 minutes of the current station ahead over Wi-Fi, listen to them on the road without mobile data, and continue after a pause where you stopped. The audio stays in memory and is dropped when you change station or close the app.
+- **Control data use.** Choose High, Balanced or Low separately for Wi-Fi and mobile data in Settings.
+- **Take it for a drive.** Keep listening in the background or use Android Auto to browse games and favourites from the car display.
 
 ## Install and listen
 
 You’ll need **Android 8.0 or newer** and an internet connection. No account is required.
 
-1. Download the file ending in `-universal.apk` from the release page and open it on your phone. If you’re updating an official beta, install it over your existing copy to keep your favourites and settings.
+1. Download the file ending in `-universal.apk` from the release page and open it on your phone. Install later versions over this one to keep your favourites and settings.
 2. Choose a game and tap **Scan for radios**. You can start listening as soon as the first station appears.
 3. Tap a station to tune in. Tap the mini-player at the bottom to open the full player.
 
 The app does not bundle station recordings. Which stations you can play depends on the recordings available to you on YouTube.
 
-## Choose your player
+## The background
 
-Open **Settings → Now Playing skin** to switch between GTA Dial, Carousel, Radio Wheel, Synthpop, Classic radio and Modern. **GTA Dial** is the default when you haven’t selected a skin. Swipe through the station logos in GTA Dial and Carousel. In **Radio Wheel**, tap a station around the dial.
-
-**Settings → Player background** defaults to **Moving**. Choose **Fixed** to keep one still image per game. This works with all skins. Updating preserves your saved skin and background choices.
+On the phone, the blurred background flows slowly behind the station logos. Choose **Settings → Player background → Fixed** to keep it still. It also rests while the battery saver is on.
 
 ## Browse and tune
 
-- **Sort games.** The Games screen lists titles newest first, starting with GTA VI. Tap **Newest first** next to Settings to put the original GTA first. Tap **Oldest first** to reverse it. The app remembers your choice and uses it in the game picker and Android Auto. On smaller screens, look for the sort arrow. Sorting doesn’t change playback order.
-- **Change what Next does.** Tap the station order button to cycle through Sequential, Shuffle all games, Shuffle current game and Shuffle favourites. The current mode appears below the controls. The favourites option appears once you have favourites.
-- **Go back.** In shuffle modes, Previous returns to stations you’ve heard in this session. Both Carousel and Radio Wheel run their animations in reverse, even across games.
+- **Sort games.** The Games screen lists titles newest first, starting with GTA VI. Tap the sort arrow next to Settings to put the original GTA first. The app remembers your choice and uses it in Android Auto. Sorting doesn’t change playback order.
+- **Change what Next does.** Tap the station order button to cycle through Sequential, Shuffle all games, Shuffle current game and Shuffle favourites. The favourites option appears once you have favourites.
+- **Go back.** In shuffle modes, Previous returns to stations you’ve heard in this session.
 - **Choose a recording.** Long-press Play or a station to see available recordings. Your preference is saved for that station, even when the player temporarily needs another source.
 - **Exclude a station or game.** Long-press a game to exclude it or use the station’s long-press menu. Tap a greyed-out entry to restore it. Restoring a game keeps any stations you excluded individually.
 
 ## Set up Android Auto
 
-1. Install the signed GitHub APK on your phone and scan for stations.
+1. Install GTA Radio from this repository’s [releases](https://github.com/lukra1312/GTA-Radio/releases/latest).
 2. On your phone, open **Settings** and search for **Android Auto**.
 3. Scroll to **About** and tap **Version** to expand it. Tap **Version and permission info** 10 times, then tap **OK** to enable developer settings.
 4. In Android Auto settings, open **⋮ → Developer settings** and turn on **Unknown sources**. This allows Android Auto to show the GitHub build.
@@ -50,9 +59,7 @@ Use the station order button on the car player or under **More** to change modes
 
 ### GTA Dial on the phone
 
-The app opens with the game selection. Tap a game to open its dial, and tap the game logo above the dial to come back. Hold a game to list its stations or to hide it. **Settings → Games to show** brings hidden games back; their favourites are kept in the meantime.
-
-The blurred background flows slowly. **Settings → Player background → Fixed** stops it, and so does the battery saver.
+The app opens with the game selection. Tap a game to open its dial, and tap the game logo above the dial to come back. Hold a game to list its stations, to hide it from the selection, or to never play it. **Settings → Games to show** brings hidden games back; their favourites are kept in the meantime.
 
 **Load for the road** loads up to 60 minutes of the current station into memory, over Wi-Fi unless you allow mobile data. It is gone once you change the station or close the app.
 
@@ -108,7 +115,7 @@ Playback diagnostics group completed HTTP response bytes by the active network a
 
 ## Updates
 
-When you open the phone app, it checks GitHub's latest published release if at least 24 hours have passed since the last attempt. **Settings → Check for updates** checks immediately. When an update is available, **View release** opens its GitHub page and **Download APK** opens the direct download when there is a single universal APK. Releases marked as pre-releases on GitHub are excluded.
+When you open the phone app, it checks this repository's latest published release if at least 24 hours have passed since the last attempt. **Settings → Check for updates** checks immediately. When an update is available, **View release** opens its GitHub page and **Download APK** opens the direct download when there is a single universal APK. Releases marked as pre-releases on GitHub are excluded.
 
 ## Build and test
 
@@ -118,16 +125,33 @@ To build the app from source, open the project in Android Studio with JDK 21 and
 
 [station-sources.json](app/src/main/assets/station-sources.json) contains video IDs, in first-check order. For an update, keep the same station keys, use one to three distinct IDs for each and increment the integer `version`. Each video ID must appear only once across the file. Run `./gradlew :app:testDebugUnitTest` before publishing.
 
-At the start of a scan, the app checks for a newer list if the last successful check was at least seven days ago. The app reads from the main branch. Partial, invalid or older lists are ignored. The APK includes a local copy so a GitHub outage does not prevent station checks. The list contains no audio. YouTube access is still required.
+At the start of a scan, the app checks for a newer list if the last successful check was at least seven days ago. The app reads from the main branch of the [original project](https://github.com/liongalahad/GTA-Radio), so its corrections arrive here too. A list whose station keys differ from the app's own catalogue is ignored, so adding stations here cuts that connection. Partial, invalid or older lists are ignored. The APK includes a local copy so a GitHub outage does not prevent station checks. The list contains no audio. YouTube access is still required.
+
+## Get the app
+
+Download the universal APK from the [latest release](https://github.com/lukra1312/GTA-Radio/releases/latest) of this repository. The [original app](https://github.com/liongalahad/GTA-Radio/releases) has its own releases without the changes described above.
+
+To build the app from source, open the project in Android Studio with JDK 21 and Android SDK Platform 37, then run the `app` configuration.
+
+### Publishing a release
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle` and update `release/BETA-RELEASE-NOTES.md`.
+2. Push a tag that matches the version, such as `v0.10.0-beta` for `0.10.0 beta`.
+
+The release workflow then tests, builds, signs and publishes the APK. It needs two repository secrets: `SIGNING_KEYSTORE`, a Base64-encoded PKCS12 keystore with the key `gta-radio`, and `SIGNING_PASSWORD`. Keep a copy of both elsewhere. Without them, nobody can publish an update that installs over earlier releases.
+
+## Licence
+
+This version of GTA Radio as a whole is distributed under the [GNU General Public License 3.0](LICENSE), because it includes GPL-3.0 components. Parts adapted from ShrikarT’s project remain available under their [MIT notice](UPSTREAM-LICENSE). Game names, logos, artwork and recordings are not covered. They belong to their respective rights holders.
 
 ## Credits
 
-GTA Radio adapts parts of the code, station catalogue, and artwork from ShrikarT’s GTA Radio Player. [Original project](https://github.com/ShrikarT/gta-radio-player) · [Upstream MIT notice](UPSTREAM-LICENSE)
+This version builds on [GTA Radio by liongalahad](https://github.com/liongalahad/GTA-Radio). GTA Radio adapts parts of the code, station catalogue, and artwork from ShrikarT’s GTA Radio Player. [Original project](https://github.com/ShrikarT/gta-radio-player) · [Upstream MIT notice](UPSTREAM-LICENSE)
 
 <details>
 <summary>Artwork, audio, and licence details</summary>
 
-This is an unofficial fan app. Game names, artwork, and recordings belong to their respective rights holders. [Upstream revision](https://github.com/ShrikarT/gta-radio-player/tree/8da33a80df6e45c7325321ff9749fb597bb0cccb) · [Station and badge credits](app/src/main/assets/art/Station-and-Badge-Credits.md) · [Game logo credits](app/src/main/assets/art/Game-Logo-Credits.md) · [Loading screen credits](app/src/main/assets/art/Loading-Screen-Credits.md)
+This is an unofficial fan app. Game names, artwork, and recordings belong to their respective rights holders. [Upstream revision](https://github.com/ShrikarT/gta-radio-player/tree/8da33a80df6e45c7325321ff9749fb597bb0cccb) · [Station and badge credits](app/src/main/assets/art/Station-and-Badge-Credits.md) · [Game logo credits](app/src/main/assets/art/Game-Logo-Credits.md)
 
 Tuning sounds include edited excerpts of [Radio Static Loop by Mildly Useless](https://mildlyuseless.com/res/ambience-static-hum-loop), [Radio Frequency Sweep 2 by Sardin](https://bigsoundbank.com/radio-frequency-sweep-2-s2618.html), and [Looping Beats](https://opengameart.org/content/looping-beats) (CC0). The FM sweep uses [COMRadio_Tuning, FM Radio_Nicholas Judy_TDC by Nicholas A. Judy](https://freesound.org/s/805393/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 

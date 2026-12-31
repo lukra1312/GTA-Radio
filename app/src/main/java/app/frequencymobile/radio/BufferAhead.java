@@ -16,7 +16,7 @@ enum BufferAhead {
     /** Refill in larger blocks, so the mobile radio can rest in between. */
     static final long REFILL_MS = 60_000;
     /** A little over an hour at typical bitrates. */
-    static final long MAX_BYTES = 72L * 1024 * 1024;
+    private static final long MAX_BYTES = 72L * 1024 * 1024;
 
     final long targetMs;
     final int label;
@@ -34,9 +34,12 @@ enum BufferAhead {
 
     void save(SharedPreferences preferences) { preferences.edit().putString(KEY, name()).apply(); }
 
+    /** The audio stays in the app's heap, so devices that allow less memory load less. */
+    static long maxBytes(long heapBytes) { return Math.min(MAX_BYTES, heapBytes / 3); }
+
     /** Decides whether to load past the regular buffer. */
-    static boolean load(boolean loading, long bufferedMs, long targetMs, long sinceTuneMs, long bytes) {
-        if (targetMs == 0 || sinceTuneMs < SETTLE_MS || bytes >= MAX_BYTES) return false;
+    static boolean load(boolean loading, long bufferedMs, long targetMs, long sinceTuneMs, long bytes, long maxBytes) {
+        if (targetMs == 0 || sinceTuneMs < SETTLE_MS || bytes >= maxBytes) return false;
         return bufferedMs < (loading ? targetMs : targetMs - REFILL_MS);
     }
 

@@ -1,0 +1,43 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Check that the tag matches the app version
+        run: |
+          version=$(sed -n "s/^ *versionName '\(.*\)'$/\1/p" app/build.gradle)
+          echo "App version: $version, tag: $GITHUB_REF_NAME"
+          [ "$GITHUB_REF_NAME" = "v${version// /-}" ]
+      - run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+      - name: Build and sign
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE" ] || [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::error::The secrets SIGNING_KEYSTORE and SIGNING_PASSWORD are missing"; exit 1
+          fi
+          export SIGNING_KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$SIGNING_KEYSTORE_FILE"' EXIT
+          printf %s "$SIGNING_KEYSTORE" | base64 -di > "$SIGNING_KEYSTORE_FILE"
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          apk="GTA-Radio-Dial-${GITHUB_REF_NAME#v}-universal.apk"
+          mv app/build/outputs/apk/release/app-release.apk "$apk"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$apk"
+      # Not marked as a pre-release, because the app only finds full releases.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" GTA-Radio-Dial-*-universal.apk --verify-tag --latest \
+            --title "GTA Radio Dial ${GITHUB_REF_NAME#v}" --notes-file release/BETA-RELEASE-NOTES.md

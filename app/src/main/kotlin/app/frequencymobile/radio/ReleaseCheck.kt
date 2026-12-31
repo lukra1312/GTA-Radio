@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-private const val REPO = "liongalahad/GTA-Radio"
+private const val REPO = "lukra1312/GTA-Radio"
 private const val DAY = 86_400_000L
 private const val LAST_CHECK = "checked"
 private val versionPattern = Regex("""v?(\d+)\.(\d+)\.(\d+)(?:[- ](alpha|beta|rc)[ .-]*(\d*))?""", RegexOption.IGNORE_CASE)
@@ -49,12 +49,14 @@ internal fun automaticUpdateCheckDue(now: Long, lastAttempt: Long): Boolean =
 
 private data class Release(val tag: String, val link: String)
 
-private fun latestRelease(): Release {
+/** @return null if nothing has been released yet */
+private fun latestRelease(): Release? {
     val connection = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
     try {
         connection.connectTimeout = 6000
         connection.readTimeout = 8000
         connection.setRequestProperty("User-Agent", "GTA-Radio/${BuildConfig.VERSION_CODE}")
+        if (connection.responseCode == 404) return null
         check(connection.responseCode == 200)
         val json = connection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
         val tag = json.getString("tag_name")
@@ -91,24 +93,23 @@ internal class ReleaseCheck(private val activity: Activity) {
         }
         if (checking) return
         val now = System.currentTimeMillis()
-        // The original app's releases would install as a second app next to this build.
+        // Releases have another app ID and would install as a second app next to a test build.
         if (!requested && BuildConfig.BUILD_TYPE == "diagnostic") return
         if (!requested && !automaticUpdateCheckDue(now, prefs.getLong(LAST_CHECK, 0))) return
         checking = true
         prefs.edit().putLong(LAST_CHECK, now).apply()
         scope.launch {
-            val release = withContext(Dispatchers.IO) {
-                try { latestRelease() } catch (_: Exception) { null }
-            }
+            val result = withContext(Dispatchers.IO) { runCatching { latestRelease() } }
             checking = false
             val notify = manual
             manual = false
             if (activity.isFinishing || activity.isDestroyed) return@launch
-            if (release == null) {
+            if (result.isFailure) {
                 if (foreground && notify) toast(R.string.update_failed)
                 return@launch
             }
-            if (!isNewer(release.tag, BuildConfig.VERSION_NAME)) {
+            val release = result.getOrNull()
+            if (release == null || !isNewer(release.tag, BuildConfig.VERSION_NAME)) {
                 if (foreground && notify) toast(R.string.update_none)
                 return@launch
             }

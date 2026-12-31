@@ -1,0 +1,8 @@
+<resources>
+    <string name="background_heading">Player background</string>
+    <string name="background_moving">Moving</string>
+    <string name="background_fixed">Fixed</string>
+    <string name="games_newest">Newest first</string>
+    <string name="games_oldest">Oldest first</string>
+    <string name="games_sort">Games by release year, %1$s. Switch to %2$s</string>
+</resources>

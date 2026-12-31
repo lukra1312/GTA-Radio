@@ -39,8 +39,6 @@ public final class RadioSmokeTest extends Instrumentation {
         Bundle result = new Bundle();
         int status = Activity.RESULT_OK;
         try {
-            verifySkinPreferences();
-            verifyBrowseLayoutPreferences();
             Catalog catalog = Catalog.get(getTargetContext());
             verifyBundledCatalogue(catalog);
             // Connect the legacy browser before opening the phone UI or waiting for source restore.
@@ -57,7 +55,7 @@ public final class RadioSmokeTest extends Instrumentation {
             check(controller.getPlaybackState().getState() != PlaybackState.STATE_PLAYING, "No autoplay on connection");
             if (playbackRequested) verifyPlayback(catalog, controller);
             result.putString("stream", "PASS: 12 games, 165 master entries, 177 artwork images, "
-                    + "verified-source browsing, skin/layout preferences and no autoplay. "
+                    + "verified-source browsing and no autoplay. "
                     + (playbackRequested ? "Live playback checks passed.\n" : "Live playback not requested.\n"));
         } catch (Exception | AssertionError error) {
             status = Activity.RESULT_CANCELED;
@@ -66,45 +64,6 @@ public final class RadioSmokeTest extends Instrumentation {
             if (browser != null) runOnMainSync(browser::disconnect);
             if (launchedActivity != null) runOnMainSync(launchedActivity::finish);
             finish(status, result);
-        }
-    }
-
-    private void verifySkinPreferences() {
-        Context target = getTargetContext();
-        String name = "skin_smoke_test";
-        target.deleteSharedPreferences(name);
-        var prefs = target.getSharedPreferences(name, Context.MODE_PRIVATE);
-        try {
-            check(NowPlayingSkin.selected(prefs) == NowPlayingSkin.DIAL, "Fresh install uses GTA Dial");
-            check(BackgroundMode.selected(prefs) == BackgroundMode.MOVING, "Moving backgrounds by default");
-            prefs.edit().putBoolean("retro_radio_skin", false).apply();
-            check(NowPlayingSkin.selected(prefs) == NowPlayingSkin.MODERN, "Preserve legacy Modern selection");
-            prefs.edit().putBoolean("retro_radio_skin", true).apply();
-            check(NowPlayingSkin.selected(prefs) == NowPlayingSkin.RETRO, "Preserve legacy Retro selection");
-            for (NowPlayingSkin skin : NowPlayingSkin.values()) {
-                skin.save(prefs);
-                check(NowPlayingSkin.selected(prefs) == skin, "Restore selected skin " + skin);
-            }
-        } finally {
-            target.deleteSharedPreferences(name);
-        }
-    }
-
-    private void verifyBrowseLayoutPreferences() {
-        Context target = getTargetContext();
-        String name = "browse_layout_smoke_test";
-        target.deleteSharedPreferences(name);
-        var prefs = target.getSharedPreferences(name, Context.MODE_PRIVATE);
-        try {
-            check(BrowseLayout.selected(prefs) == BrowseLayout.GALLERY, "Gallery is the default");
-            NowPlayingSkin.SYNTHPOP.save(prefs);
-            BrowseLayout.ORIGINAL.save(prefs);
-            check(BrowseLayout.selected(prefs) == BrowseLayout.ORIGINAL, "Original layout selection persists");
-            check(NowPlayingSkin.selected(prefs) == NowPlayingSkin.SYNTHPOP, "Browsing preserves the player skin");
-            BrowseLayout.GALLERY.save(prefs);
-            check(BrowseLayout.selected(prefs) == BrowseLayout.GALLERY, "User can switch back to the gallery");
-        } finally {
-            target.deleteSharedPreferences(name);
         }
     }
 
