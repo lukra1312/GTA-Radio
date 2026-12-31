@@ -1,16 +1,13 @@
 package app.frequencymobile.radio;
 
 import android.os.SystemClock;
-import androidx.media3.common.C;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.LoadControl;
-import androidx.media3.exoplayer.upstream.DefaultAllocator;
 import java.util.function.BooleanSupplier;
 
 /** Regular buffering for a quick start, then optional loading of several minutes ahead. */
 @UnstableApi
-final class AheadLoadControl extends DefaultLoadControl {
+final class AheadLoadControl extends AdaptiveLoadControl {
     private static final long NETWORK_CHECK_MS = 2_000;
     private volatile long targetMs;
     private volatile long tunedAt = SystemClock.elapsedRealtime();
@@ -20,8 +17,6 @@ final class AheadLoadControl extends DefaultLoadControl {
     private long networkCheckedAt = Long.MIN_VALUE / 2;
 
     AheadLoadControl(BooleanSupplier metered) {
-        super(new DefaultAllocator(true, C.DEFAULT_BUFFER_SEGMENT_SIZE), 20_000, 50_000, 350, 4_000,
-                C.LENGTH_UNSET, false, 0, false);
         this.metered = metered;
     }
 
@@ -31,6 +26,7 @@ final class AheadLoadControl extends DefaultLoadControl {
     }
 
     void stationChanged() {
+        target.tune();
         tunedAt = SystemClock.elapsedRealtime();
         forTheRoad = false;
     }

@@ -13,8 +13,8 @@ android {
         applicationId 'app.frequencymobile.radio.youtubelivescan'
         minSdk 26
         targetSdk 35
-        versionCode 46
-        versionName '0.9.10 beta'
+        versionCode 48
+        versionName '0.9.11 beta'
         testInstrumentationRunner 'app.frequencymobile.radio.RadioSmokeTest'
     }
 
@@ -23,7 +23,7 @@ android {
     buildTypes {
         diagnostic {
             initWith release
-            applicationIdSuffix '.diagnostic'
+            applicationIdSuffix '.diagnostic.scan'
             signingConfig signingConfigs.debug
             matchingFallbacks = ['release']
         }

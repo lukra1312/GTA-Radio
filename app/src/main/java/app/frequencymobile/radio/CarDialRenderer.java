@@ -39,7 +39,7 @@ final class CarDialRenderer {
     private final float[] ringX, ringY;
 
     /**
-     * @param backdrop blurred picture that is stretched over the whole surface
+     * @param backdrop blurred picture that is stretched over the whole surface, or null if a view behind shows it
      * @param badge game logo, or null for the favourites
      * @param stable part of the surface that nothing covers, or null
      * @param square draws a compact dial without text, for media artwork
@@ -93,10 +93,9 @@ final class CarDialRenderer {
                 && y >= badgeArea.top - slack && y <= badgeArea.bottom + slack;
     }
 
-    void drawBackground(Canvas canvas) {
+    private void drawBackground(Canvas canvas) {
         image.setAlpha(255);
         if (backdrop != null) canvas.drawBitmap(backdrop, null, surface, image);
-        else canvas.drawColor(theme.base);
     }
 
     /** @param shift vertical entrance offset in the range -1 to 1 while the game changes */

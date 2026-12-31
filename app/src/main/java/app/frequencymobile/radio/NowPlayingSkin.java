@@ -3,10 +3,12 @@ package app.frequencymobile.radio;
 import android.content.SharedPreferences;
 
 enum NowPlayingSkin {
+    DIAL("dial", R.string.skin_dial),
+    CAROUSEL("carousel", R.string.skin_carousel),
+    WHEEL("wheel", R.string.skin_wheel),
     SYNTHPOP("synthpop", R.string.skin_synthpop),
-    MODERN("modern", R.string.skin_modern),
     RETRO("retro", R.string.skin_retro),
-    DIAL("dial", R.string.skin_dial);
+    MODERN("modern", R.string.skin_modern);
 
     private static final String KEY = "now_playing_skin";
     private static final String LEGACY_RETRO_KEY = "retro_radio_skin";

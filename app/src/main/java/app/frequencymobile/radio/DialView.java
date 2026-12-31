@@ -272,11 +272,8 @@ final class DialView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         if (renderer == null || selection == null) return;
-        if (!selection.matches(renderer)) {
-            // Hold the previous game's scene until the new one is ready.
-            renderer.drawBackground(canvas);
-            return;
-        }
+        // Only the backdrop, a view of its own, is on show until the new game's logos are ready.
+        if (!selection.matches(renderer)) return;
         long now = SystemClock.uptimeMillis();
         float seconds = Math.min(.05f, (now - lastFrameAt) / 1000f);
         lastFrameAt = now;

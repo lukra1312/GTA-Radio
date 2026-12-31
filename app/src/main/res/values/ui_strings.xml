@@ -1,5 +1,12 @@
 <resources>
-    <string name="shuffle_label">Shuffle</string>
+    <string name="order_label">Order</string>
+    <string name="order_description">%1$s. Tap to change the station order.</string>
+    <string name="no_history">No earlier station yet</string>
+    <string name="paused">Paused</string>
+    <string name="scan_phase_waiting">Retrying missing stations soon</string>
+    <string name="scan_status_waiting">Waiting to retry missing stations. Tap “Check stations now” to retry immediately.</string>
+    <string name="scan_status_extras">All stations verified. Checking additional recordings.</string>
+    <string name="scan_issue_extras">Additional recordings paused for 15 min.</string>
     <string name="settings">Settings</string>
     <string name="games">Games</string>
     <string name="browse">Browse</string>
@@ -63,11 +70,7 @@
     <string name="play">Play</string>
     <string name="pause">Pause</string>
     <string name="close_game_picker">Close game picker</string>
-    <string name="shuffle_all_description">Shuffle all games. Long press for options.</string>
-    <string name="shuffle_game_description">Shuffle current game. Long press for options.</string>
-    <string name="shuffle_favourites_description">Shuffle favourites. Long press for options.</string>
     <string name="no_playable_favourites">No playable favourites</string>
-    <string name="no_playable_game">No playable stations in the current game</string>
     <string name="no_playable">No playable stations</string>
     <string name="player_unavailable_toast">The player is unavailable</string>
     <string name="checking_recordings">Checking recordings…</string>

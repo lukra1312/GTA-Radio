@@ -76,6 +76,7 @@ public final class RadioSmokeTest extends Instrumentation {
         var prefs = target.getSharedPreferences(name, Context.MODE_PRIVATE);
         try {
             check(NowPlayingSkin.selected(prefs) == NowPlayingSkin.DIAL, "Fresh install uses GTA Dial");
+            check(BackgroundMode.selected(prefs) == BackgroundMode.MOVING, "Moving backgrounds by default");
             prefs.edit().putBoolean("retro_radio_skin", false).apply();
             check(NowPlayingSkin.selected(prefs) == NowPlayingSkin.MODERN, "Preserve legacy Modern selection");
             prefs.edit().putBoolean("retro_radio_skin", true).apply();

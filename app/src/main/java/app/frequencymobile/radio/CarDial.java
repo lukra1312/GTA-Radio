@@ -34,7 +34,7 @@ final class CarDial {
                     Artwork.logo(context, station.dialLogo())));
         }
         return new CarDialRenderer(game == null ? CarDialTheme.FAVOURITES : CarDialTheme.of(game.id), items,
-                backdrop(context, game, width, height, square ? GameBackdrop.Style.MIST : GameBackdrop.Style.LOGO),
+                square ? backdrop(context, game, width, height, GameBackdrop.Style.MIST) : null,
                 game == null || square ? null : Artwork.logo(context, game.art("logo")), pixelFont(context),
                 width, height, stable, square);
     }

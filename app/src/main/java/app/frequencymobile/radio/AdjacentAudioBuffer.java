@@ -62,17 +62,18 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
     private final PreloadMediaSource.Factory factory;
     private final RendererCapabilitiesList renderers;
     private final DefaultTrackSelector selector;
-    private final AheadLoadControl loadControl;
+    final AheadLoadControl loadControl;
     private PreloadMediaSource playing;
     private Probe probe;
     private boolean released;
     private boolean speculationEnabled = true;
     final ExoPlayer player;
 
-    AdjacentAudioBuffer(Context context, MediaSource.Factory mediaSources, PlaybackDiagnostics diagnostics,
+    AdjacentAudioBuffer(Context context, RadioDiscovery discovery, PlaybackDiagnostics diagnostics,
             BiConsumer<String, String> onSourceSkipped, BooleanSupplier metered) {
         loadControl = new AheadLoadControl(metered);
         this.diagnostics = diagnostics;
+        MediaSource.Factory mediaSources = discovery.mediaSourceFactory(loadControl::seconds);
         this.onSourceSkipped = onSourceSkipped;
         DefaultRenderersFactory rendererFactory = new DefaultRenderersFactory(context);
         renderers = new DefaultRendererCapabilitiesList.Factory(rendererFactory).createRendererCapabilitiesList();
@@ -104,6 +105,11 @@ final class AdjacentAudioBuffer implements PreloadMediaSource.PreloadControl {
             return true;
         });
         if (retry) diagnostics.record("Preload", "Session recovered · retrying nearby stations");
+    }
+
+    void setProfile(PreloadPolicy.Profile profile) {
+        loadControl.target.profile(profile);
+        setSpeculationEnabled(profile != PreloadPolicy.Profile.LOW);
     }
 
     void setSpeculationEnabled(boolean enabled) {

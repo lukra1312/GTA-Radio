@@ -27,6 +27,8 @@ jobs:
   # Starts the APK on an emulator, so that a crash shows up before anyone installs it.
   screens:
     needs: build
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -58,3 +60,10 @@ jobs:
         with:
           name: Screenshots
           path: screens
+      # A commit marked [release] also leaves the tested APK in a draft release, which only the owner sees.
+      - if: contains(github.event.head_commit.message, '[release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$(ls apk/*.apk | head -1)" GTA-Radio-Dial.apk
+          gh release create "dial-$GITHUB_RUN_NUMBER" GTA-Radio-Dial.apk --draft --target "$GITHUB_SHA" --title "GTA Radio Dial 0.9.11" --notes "GTA Radio with the GTA dial, for Android 8.0 or newer."

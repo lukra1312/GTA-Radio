@@ -8,10 +8,17 @@ import android.view.View;
 
 final class RadioGraphic extends View {
     enum Icon { DOWN, PLAY, PAUSE, PREVIOUS, NEXT, HEART, HEART_FILLED, GRID, UP, CLOSE, CHECK, SHUFFLE,
-        SETTINGS, BACK, GAMEPAD, LEVELS, DOWNLOAD }
+        SETTINGS, BACK, GAMEPAD, LEVELS, DOWNLOAD, SORT_GAMES }
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Icon icon;
+    private boolean sequential;
+
+    void setSequential(boolean value) {
+        if (sequential == value) return;
+        sequential = value;
+        invalidate();
+    }
     private final int color;
     private final float iconSize;
 
@@ -41,6 +48,14 @@ final class RadioGraphic extends View {
         paint.setStyle(Paint.Style.STROKE);
         Path path = new Path();
         switch (icon) {
+            case SORT_GAMES -> {
+                canvas.drawLine(6, 4, 6, 20, paint);
+                canvas.drawLine(2.5f, 16, 6, 20, paint);
+                canvas.drawLine(9.5f, 16, 6, 20, paint);
+                canvas.drawLine(13, 6, 21, 6, paint);
+                canvas.drawLine(13, 12, 18.5f, 12, paint);
+                canvas.drawLine(13, 18, 16, 18, paint);
+            }
             case SETTINGS -> {
                 canvas.drawCircle(12, 12, 3, paint);
                 for (int tooth = 0; tooth < 8; tooth++) {
@@ -109,6 +124,14 @@ final class RadioGraphic extends View {
                 canvas.drawLine(18, 6, 6, 18, paint);
             }
             case SHUFFLE -> {
+                if (sequential) {
+                    for (int y : new int[]{6, 18}) {
+                        canvas.drawLine(3, y, 21, y, paint);
+                        canvas.drawLine(18, y - 3, 21, y, paint);
+                        canvas.drawLine(18, y + 3, 21, y, paint);
+                    }
+                    return;
+                }
                 path.moveTo(3, 6);
                 path.lineTo(6, 6);
                 path.lineTo(9, 9);
