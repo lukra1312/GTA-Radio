@@ -1,4 +1,9 @@
 <resources>
+    <string name="mini_game_best">Best: %1$d</string>
+    <string name="mini_game_over">Game over</string>
+    <string name="mini_game_start">Tap to start</string>
+    <string name="mini_game_help">Swipe to steer. Collect notes and dodge the traffic.</string>
+    <string name="mini_game">Mini game</string>
     <string name="scan_issue_extras">Additional recordings paused for 15 min.</string>
     <string name="scan_status_extras">All stations verified. Checking additional recordings.</string>
     <string name="scan_status_waiting">Waiting to retry missing stations. Tap “Check stations now” to retry immediately.</string>

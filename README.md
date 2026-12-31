@@ -31,7 +31,11 @@ The app does not bundle station recordings. Which stations you can play depends 
 
 ## The background
 
-On the phone, the blurred background flows slowly behind the station logos. Choose **Settings → Player background → Fixed** to keep it still. It also rests while the battery saver is on.
+On the phone, loading screens of the current game and scenes drawn for this app pan slowly behind the station logos. Choose **Settings → Player background → Fixed** to keep it still. It also rests while the battery saver is on.
+
+## Mini game
+
+Tap **Mini game** next to the favourites. Swipe to steer, collect notes and dodge the traffic. The radio keeps playing. It is for the phone only and not available in the car.
 
 ## Browse and tune
 
@@ -151,7 +155,7 @@ This version builds on [GTA Radio by liongalahad](https://github.com/liongalahad
 <details>
 <summary>Artwork, audio, and licence details</summary>
 
-This is an unofficial fan app. Game names, artwork, and recordings belong to their respective rights holders. [Upstream revision](https://github.com/ShrikarT/gta-radio-player/tree/8da33a80df6e45c7325321ff9749fb597bb0cccb) · [Station and badge credits](app/src/main/assets/art/Station-and-Badge-Credits.md) · [Game logo credits](app/src/main/assets/art/Game-Logo-Credits.md)
+This is an unofficial fan app. Game names, artwork, and recordings belong to their respective rights holders. [Upstream revision](https://github.com/ShrikarT/gta-radio-player/tree/8da33a80df6e45c7325321ff9749fb597bb0cccb) · [Station and badge credits](app/src/main/assets/art/Station-and-Badge-Credits.md) · [Game logo credits](app/src/main/assets/art/Game-Logo-Credits.md) · [Loading screen credits](app/src/main/assets/art/Loading-Screen-Credits.md)
 
 Tuning sounds include edited excerpts of [Radio Static Loop by Mildly Useless](https://mildlyuseless.com/res/ambience-static-hum-loop), [Radio Frequency Sweep 2 by Sardin](https://bigsoundbank.com/radio-frequency-sweep-2-s2618.html), and [Looping Beats](https://opengameart.org/content/looping-beats) (CC0). The FM sweep uses [COMRadio_Tuning, FM Radio_Nicholas Judy_TDC by Nicholas A. Judy](https://freesound.org/s/805393/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 

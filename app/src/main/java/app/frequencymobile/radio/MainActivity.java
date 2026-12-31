@@ -97,7 +97,7 @@ public final class MainActivity extends Activity {
     private Catalog.Game game;
     /** Game whose blurred logo is behind the game selection, or null for a plain background. */
     private Catalog.Game backdropGame;
-    private final LivingBackdrop gamesScene = new LivingBackdrop(0x8c100a14);
+    private SceneBackdrop gamesScene;
     private boolean browsingFavourites;
     private boolean browsingGames;
     private int gamesScroll;
@@ -118,6 +118,7 @@ public final class MainActivity extends Activity {
     // Sheets and the full-screen radio have separate lifetimes; settings sit above the radio.
     private Dialog radioDialog;
     private Dialog openDialog;
+    private Dialog miniGame;
     private AlertDialog settingsChoiceDialog;
     private AlertDialog recordingDialog;
     private AlertDialog changelogDialog;
@@ -150,6 +151,7 @@ public final class MainActivity extends Activity {
         preferences = getSharedPreferences(RadioService.PREFS, MODE_PRIVATE);
         favourites = new HashSet<>(preferences.getStringSet(RadioService.FAVOURITES_KEY, java.util.Collections.emptySet()));
         game = findGame(preferences.getString("game", Catalog.DEFAULT_GAME));
+        gamesScene = new SceneBackdrop(this, 0x73100a14);
         browsingGames = true;
         if (state != null) {
             browsingFavourites = state.getBoolean("favourites_tab");
@@ -331,6 +333,7 @@ public final class MainActivity extends Activity {
         if (recordingDialog != null) recordingDialog.dismiss();
         if (openDialog != null) openDialog.dismiss();
         if (radioDialog != null) radioDialog.dismiss();
+        if (miniGame != null) miniGame.dismiss();
         super.onDestroy();
     }
 
@@ -805,16 +808,15 @@ public final class MainActivity extends Activity {
         List<Catalog.Game> entries = catalog.selectableGames();
         int width = getResources().getConfiguration().screenWidthDp;
         if (!preferences.getBoolean(GAME_HINT_SEEN, false)) renderGameHint();
-        LinearLayout saved = horizontal();
-        saved.setGravity(Gravity.CENTER);
-        saved.addView(new RadioGraphic(this, HEART, Color.WHITE, 22), new LinearLayout.LayoutParams(dp(26), MATCH));
-        TextView savedLabel = text(getString(R.string.favourites), 17, Color.WHITE, true);
-        savedLabel.setPaddingRelative(dp(10), 0, 0, 0);
-        saved.addView(savedLabel);
-        clickable(saved, getString(R.string.favourites), this::openFavourites, 0x80d8485e, 14, 0x55ffffff);
-        LinearLayout.LayoutParams savedSize = new LinearLayout.LayoutParams(MATCH, dp(60));
-        savedSize.bottomMargin = dp(10);
-        content.addView(saved, savedSize);
+        LinearLayout extras = horizontal();
+        extras.addView(wideCard(HEART, R.string.favourites, this::openFavourites, 0x99d8485e),
+                new LinearLayout.LayoutParams(0, dp(60 + growth(20)), 1));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, dp(60 + growth(20)), 1);
+        second.setMarginStart(dp(8));
+        extras.addView(wideCard(GAMEPAD, R.string.mini_game, this::showMiniGame, 0x994a5fd0), second);
+        LinearLayout.LayoutParams extrasSize = new LinearLayout.LayoutParams(MATCH, WRAP);
+        extrasSize.bottomMargin = dp(10);
+        content.addView(extras, extrasSize);
         int columns = gameColumns(width);
         int height = 112 + growth(CAPTION_HEIGHT);
         renderGrid(entries.size(), columns, height, index -> {
@@ -823,6 +825,18 @@ public final class MainActivity extends Activity {
             visibleGameCards.add(card);
             return card.container;
         });
+    }
+
+    private View wideCard(RadioGraphic.Icon icon, int label, Runnable action, int fill) {
+        LinearLayout card = horizontal();
+        card.setGravity(Gravity.CENTER);
+        card.addView(new RadioGraphic(this, icon, Color.WHITE, 22), new LinearLayout.LayoutParams(dp(26), MATCH));
+        TextView name = text(getString(label), 17, Color.WHITE, true);
+        name.setPaddingRelative(dp(10), 0, 0, 0);
+        singleLine(name);
+        card.addView(name);
+        clickable(card, getString(label), action, fill, 14, 0x55ffffff);
+        return card;
     }
 
     /** Explains the long press until the listener closes the tip or opens the menu. */
@@ -886,28 +900,52 @@ public final class MainActivity extends Activity {
             return;
         }
         root.setBackground(gamesScene);
-        loadBackdrop(shown, gamesScene);
+        gamesScene.show(List.of(shown));
     }
 
     /** Moves the backdrop that is on show, unless the listener or the battery saver wants it still. */
     private void updateMotion() {
         boolean moves = BackgroundMode.selected(preferences) == BackgroundMode.MOVING
                 && !getSystemService(android.os.PowerManager.class).isPowerSaveMode();
-        gamesScene.setMoving(moves && radioDialog == null);
+        gamesScene.setMoving(moves && radioDialog == null && miniGame == null);
         if (expanded != null) expanded.scene.setMoving(moves);
     }
 
-    /** @param shown null for the favourites */
-    private void loadBackdrop(Catalog.Game shown, LivingBackdrop scene) {
-        android.content.Context app = getApplicationContext();
-        var screen = getResources().getDisplayMetrics();
-        int ticket = scene.expect();
-        CarDial.PAINTER.execute(() -> {
-            android.graphics.Bitmap picture = CarDial.backdrop(app, shown, screen.widthPixels, screen.heightPixels,
-                    GameBackdrop.Style.LOGO);
-            int light = (shown == null ? CarDialTheme.FAVOURITES : CarDialTheme.of(shown.id)).accent;
-            runOnUiThread(() -> scene.show(ticket, picture, light));
+    private List<Catalog.Game> favouriteGames() {
+        List<Catalog.Game> games = new ArrayList<>();
+        for (Catalog.Station station : catalog.favouriteStations(favourites)) {
+            if (!games.contains(station.game)) games.add(station.game);
+        }
+        return games.isEmpty() ? catalog.games : games;
+    }
+
+    /** Opens the mini game in the look of the game whose station is on. */
+    private void showMiniGame() {
+        if (miniGame != null || openDialog != null || radioDialog != null || isFinishing()) return;
+        dismissControlHint();
+        Catalog.Station station = currentStation();
+        GetawayView view = new GetawayView(this, preferences, CarDialTheme.of(station == null ? game.id : station.game.id));
+        FrameLayout screen = new FrameLayout(this);
+        screen.addView(view, new FrameLayout.LayoutParams(MATCH, MATCH));
+        FrameLayout close = iconButton(CLOSE, Color.WHITE, getString(R.string.close), () -> miniGame.dismiss(), 0x66000000, 24);
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END);
+        int margin = dp(10);
+        WindowInsets insets = root.getRootWindowInsets();
+        int top = insets == null ? 0 : insets.getSystemWindowInsetTop();
+        corner.setMargins(margin, top + margin, margin, margin);
+        screen.addView(close, corner);
+        view.setTopInset(top);
+        Dialog dialog = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
+        dialog.setContentView(screen);
+        dialog.setOnDismissListener(ignored -> {
+            miniGame = null;
+            updateMotion();
         });
+        miniGame = dialog;
+        updateMotion();
+        dialog.show();
+        dialog.getWindow().setLayout(MATCH, MATCH);
+        if (Build.VERSION.SDK_INT >= 30) dialog.getWindow().setDecorFitsSystemWindows(false);
     }
 
     /** Opens the game's carousel, or its station list if nothing can be played yet. */
@@ -1077,7 +1115,7 @@ public final class MainActivity extends Activity {
         }
 
         private void paint() {
-            container.setBackground(withRipple(background(active ? 0x4dffffff : 0x590c0a12, 14,
+            container.setBackground(withRipple(background(active ? 0x66ffffff : 0x800c0a12, 14,
                     active ? 0xe6ffffff : 0x14ffffff), 14));
         }
 
@@ -1351,7 +1389,7 @@ public final class MainActivity extends Activity {
         /** Set only for the full-screen radio. */
         private DialView dialView;
         /** In a view of its own, so that its motion never redraws the logos. */
-        final LivingBackdrop scene = new LivingBackdrop(0);
+        final SceneBackdrop scene = new SceneBackdrop(MainActivity.this, 0);
         /** Loads the station for a trip and shows how far that has come. */
         private TextView loadLabel;
         private LinearLayout loadChip;
@@ -1417,7 +1455,7 @@ public final class MainActivity extends Activity {
                 @Override public void onCentred(Catalog.Station station) { updateFavouriteKey(station); updateLoadChip(); }
                 @Override public void onDialShown(String dialId) {
                     colourLoadChip(dialId);
-                    loadBackdrop(DialSelection.FAVOURITES.equals(dialId) ? null : findGame(dialId), scene);
+                    scene.show(DialSelection.FAVOURITES.equals(dialId) ? favouriteGames() : List.of(findGame(dialId)));
                 }
             });
             makeLoadChip();
