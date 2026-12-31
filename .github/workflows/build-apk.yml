@@ -66,4 +66,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp "$(ls apk/*.apk | head -1)" GTA-Radio-Dial.apk
-          gh release create "dial-$GITHUB_RUN_NUMBER" GTA-Radio-Dial.apk --draft --target "$GITHUB_SHA" --title "GTA Radio Dial 0.9.11" --notes "GTA Radio with the GTA dial, for Android 8.0 or newer."
+          gh release create "dial-$GITHUB_RUN_NUMBER" GTA-Radio-Dial.apk --draft --target "$GITHUB_SHA" --title "GTA Radio Dial 0.9.12" --notes "GTA Radio with the GTA dial, for Android 8.0 or newer."

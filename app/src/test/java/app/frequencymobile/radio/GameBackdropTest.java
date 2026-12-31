@@ -12,10 +12,10 @@ public class GameBackdropTest {
     @Test public void paintsOpaqueAndRepeatablePictures() {
         int[] logo = new int[60 * 120];
         for (int i = 60 * 40; i < 60 * 70; i++) logo[i] = 0xffffffff;
-        int[] first = GameBackdrop.paint(COLOURS, logo, 60, 120, GameBackdrop.Style.LOGO);
+        int[] first = GameBackdrop.paint(COLOURS, logo, 60, 120, GameBackdrop.Style.MIST);
         for (int pixel : first) assertEquals(0xff, pixel >>> 24);
         // The car carousel relies on this: the same game always gives the same backdrop.
-        assertArrayEquals(first, GameBackdrop.paint(COLOURS, logo, 60, 120, GameBackdrop.Style.LOGO));
+        assertArrayEquals(first, GameBackdrop.paint(COLOURS, logo, 60, 120, GameBackdrop.Style.MIST));
         GameBackdrop.paint(COLOURS, null, 8, 8, GameBackdrop.Style.MIST);
     }
 

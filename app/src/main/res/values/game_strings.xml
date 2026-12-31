@@ -1,0 +1,14 @@
+<resources>
+    <string name="game_title" translatable="false">Signal Drift</string>
+    <string name="game_open">Play Signal Drift</string>
+    <string name="game_close">Close the game</string>
+    <string name="game_how">Slide your finger to steer the signal between the masts. Passing through the middle builds a combo. Avoid the static and collect sparks.</string>
+    <string name="game_start">Tap to play</string>
+    <string name="game_paused">Paused</string>
+    <string name="game_over">Signal lost</string>
+    <string name="game_score">%1$d points</string>
+    <string name="game_record">New best: %1$d points</string>
+    <string name="game_best">Best: %1$d</string>
+    <string name="game_clear">Clear!</string>
+    <string name="game_safety">Only play when you are not driving.</string>
+</resources>

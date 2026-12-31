@@ -63,7 +63,7 @@ import java.util.function.ToIntFunction;
 public final class MainActivity extends Activity {
     private static final String CHANGELOG_DISMISSED = "changelog_dismissed_release";
     // Bump this when publishing new notes without changing the Android version code.
-    private static final int CHANGELOG_REVISION = 4;
+    private static final int CHANGELOG_REVISION = 5;
     private static final String GAME_HINT_SEEN = "game_hint_seen";
     private static final String SOURCE_HINT_DISABLED = "source_hint_disabled";
     private static final int SURFACE = 0xff191f2b;
@@ -95,9 +95,9 @@ public final class MainActivity extends Activity {
     private Set<String> favourites;
     private View gameHint;
     private Catalog.Game game;
-    /** Game whose blurred logo is behind the game selection, or null for a plain background. */
+    /** Game whose scenes are behind the game selection, or null for a plain background. */
     private Catalog.Game backdropGame;
-    private final LivingBackdrop gamesScene = new LivingBackdrop(0x8c100a14);
+    private final LivingBackdrop gamesScene = new LivingBackdrop(0x59100a14);
     private boolean browsingFavourites;
     private boolean browsingGames;
     private int gamesScroll;
@@ -118,6 +118,8 @@ public final class MainActivity extends Activity {
     // Sheets and the full-screen radio have separate lifetimes; settings sit above the radio.
     private Dialog radioDialog;
     private Dialog openDialog;
+    private Dialog gameDialog;
+    private LivingBackdrop gameScene;
     private AlertDialog settingsChoiceDialog;
     private AlertDialog recordingDialog;
     private AlertDialog changelogDialog;
@@ -331,6 +333,7 @@ public final class MainActivity extends Activity {
         if (recordingDialog != null) recordingDialog.dismiss();
         if (openDialog != null) openDialog.dismiss();
         if (radioDialog != null) radioDialog.dismiss();
+        if (gameDialog != null) gameDialog.dismiss();
         super.onDestroy();
     }
 
@@ -812,9 +815,21 @@ public final class MainActivity extends Activity {
         savedLabel.setPaddingRelative(dp(10), 0, 0, 0);
         saved.addView(savedLabel);
         clickable(saved, getString(R.string.favourites), this::openFavourites, 0x80d8485e, 14, 0x55ffffff);
-        LinearLayout.LayoutParams savedSize = new LinearLayout.LayoutParams(MATCH, dp(60));
-        savedSize.bottomMargin = dp(10);
-        content.addView(saved, savedSize);
+        singleLine(savedLabel);
+        LinearLayout play = horizontal();
+        play.setGravity(Gravity.CENTER);
+        TextView playLabel = text(getString(R.string.game_title), 17, Color.WHITE, true);
+        singleLine(playLabel);
+        play.addView(playLabel);
+        clickable(play, getString(R.string.game_open), this::showSignalGame, 0x8c241c3a, 14, 0x55ffffff);
+        LinearLayout top = horizontal();
+        top.addView(saved, new LinearLayout.LayoutParams(0, MATCH, 1));
+        LinearLayout.LayoutParams playSize = new LinearLayout.LayoutParams(0, MATCH, 1);
+        playSize.setMarginStart(dp(8));
+        top.addView(play, playSize);
+        LinearLayout.LayoutParams topSize = new LinearLayout.LayoutParams(MATCH, dp(60));
+        topSize.bottomMargin = dp(10);
+        content.addView(top, topSize);
         int columns = gameColumns(width);
         int height = 112 + growth(CAPTION_HEIGHT);
         renderGrid(entries.size(), columns, height, index -> {
@@ -886,28 +901,16 @@ public final class MainActivity extends Activity {
             return;
         }
         root.setBackground(gamesScene);
-        loadBackdrop(shown, gamesScene);
+        gamesScene.show(CarDialTheme.of(shown.id));
     }
 
     /** Moves the backdrop that is on show, unless the listener or the battery saver wants it still. */
     private void updateMotion() {
         boolean moves = BackgroundMode.selected(preferences) == BackgroundMode.MOVING
                 && !getSystemService(android.os.PowerManager.class).isPowerSaveMode();
-        gamesScene.setMoving(moves && radioDialog == null);
+        gamesScene.setMoving(moves && radioDialog == null && gameDialog == null);
         if (expanded != null) expanded.scene.setMoving(moves);
-    }
-
-    /** @param shown null for the favourites */
-    private void loadBackdrop(Catalog.Game shown, LivingBackdrop scene) {
-        android.content.Context app = getApplicationContext();
-        var screen = getResources().getDisplayMetrics();
-        int ticket = scene.expect();
-        CarDial.PAINTER.execute(() -> {
-            android.graphics.Bitmap picture = CarDial.backdrop(app, shown, screen.widthPixels, screen.heightPixels,
-                    GameBackdrop.Style.LOGO);
-            int light = (shown == null ? CarDialTheme.FAVOURITES : CarDialTheme.of(shown.id)).accent;
-            runOnUiThread(() -> scene.show(ticket, picture, light));
-        });
+        if (gameScene != null) gameScene.setMoving(moves);
     }
 
     /** Opens the game's carousel, or its station list if nothing can be played yet. */
@@ -1417,7 +1420,7 @@ public final class MainActivity extends Activity {
                 @Override public void onCentred(Catalog.Station station) { updateFavouriteKey(station); updateLoadChip(); }
                 @Override public void onDialShown(String dialId) {
                     colourLoadChip(dialId);
-                    loadBackdrop(DialSelection.FAVOURITES.equals(dialId) ? null : findGame(dialId), scene);
+                    scene.show(CarDialTheme.of(dialId));
                 }
             });
             makeLoadChip();
@@ -1886,6 +1889,47 @@ public final class MainActivity extends Activity {
         radioDialog = dialog;
         updateMotion();
         updatePlayback();
+        showFullScreen(dialog);
+    }
+
+    /** Opens the mini-game in the colours of the current game. The radio keeps playing. */
+    private void showSignalGame() {
+        dismissControlHint();
+        if (gameDialog != null || openDialog != null || isFinishing()) return;
+        Catalog.Station station = currentStation();
+        CarDialTheme theme = CarDialTheme.of((station == null ? game : station.game).id);
+        Dialog dialog = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
+        FrameLayout screen = new FrameLayout(this);
+        gameScene = new LivingBackdrop(0x73100a14);
+        gameScene.show(theme);
+        View backdrop = new View(this);
+        backdrop.setBackground(gameScene);
+        screen.addView(backdrop, new FrameLayout.LayoutParams(MATCH, MATCH));
+        SignalGameView field = new SignalGameView(this, preferences, theme);
+        screen.addView(field, new FrameLayout.LayoutParams(MATCH, MATCH));
+        FrameLayout close = iconButton(CLOSE, Color.WHITE, getString(R.string.game_close), dialog::dismiss, 0x59100c16, 24);
+        FrameLayout.LayoutParams closeSize = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.END);
+        closeSize.setMargins(0, dp(10), dp(10), 0);
+        screen.addView(close, closeSize);
+        screen.setOnApplyWindowInsetsListener((view, insets) -> {
+            int inset = Math.max(insets.getStableInsetTop(), Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null
+                    ? insets.getDisplayCutout().getSafeInsetTop() : 0);
+            field.setInsetTop(inset);
+            close.setTranslationY(inset);
+            return insets;
+        });
+        dialog.setContentView(screen);
+        dialog.setOnDismissListener(ignored -> {
+            gameDialog = null;
+            gameScene = null;
+            updateMotion();
+        });
+        gameDialog = dialog;
+        updateMotion();
+        showFullScreen(dialog);
+    }
+
+    private void showFullScreen(Dialog dialog) {
         dialog.show();
         Window window = dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));

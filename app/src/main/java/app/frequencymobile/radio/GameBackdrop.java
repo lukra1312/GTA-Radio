@@ -8,8 +8,6 @@ import java.util.Arrays;
  */
 final class GameBackdrop {
     enum Style {
-        /** The logo stays recognisable. For the phone. */
-        LOGO(.022f, 1.12f, .62f, .42f),
         /** The logo dissolves into colour. For covers and tiles, which are small. */
         MIST(.07f, 1.45f, .8f, .5f);
 

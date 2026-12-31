@@ -3,7 +3,8 @@
 - **Station carousel.** Station logos on a blurred backdrop in the colours of each game, on the phone and in Android Auto.
 - **Game selection first.** The app opens with your games. Hide the ones you do not need at the bottom of the settings.
 - **Load for the road.** Loads up to 60 minutes of the current station over Wi-Fi. Phones with little memory load less.
-- **Moving background.** The blurred backdrop flows slowly on the phone. Settings can keep it still.
+- **Animated scenes.** Sharp, original landscapes behind the phone player, two for each game. Settings can keep them still.
+- **Signal Drift.** A small original game for breaks. The radio keeps playing.
 - **From the original 0.9.11.** Station order modes, games sorted by year, faster station search, saved recording choices and better playback recovery.
 - **Your language.** English, German, French, Spanish, Italian, Dutch and Polish.
 

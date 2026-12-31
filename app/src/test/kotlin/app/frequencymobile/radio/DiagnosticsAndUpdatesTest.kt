@@ -25,7 +25,7 @@ class DiagnosticsAndUpdatesTest {
         val apk = "GTA-Radio-0.9.11-beta-universal.apk"
         assertTrue(isNewer(tag, "0.9.10 beta"))
         assertFalse(isNewer(tag, "0.9.11 beta"))
-        assertEquals("https://github.com/liongalahad/GTA-Radio/releases/download/$tag/$apk",
+        assertEquals("https://github.com/lukra1312/GTA-Radio/releases/download/$tag/$apk",
             releaseLink(tag, listOf(apk, "SHA256SUMS.txt")))
     }
 

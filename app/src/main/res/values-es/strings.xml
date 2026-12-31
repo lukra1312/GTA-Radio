@@ -1,5 +1,5 @@
 <resources>
-    <string name="changelog_details">• <b>Fondo en movimiento.</b> El fondo difuminado fluye despacio en el teléfono. Elige Fijo en Fondo del reproductor para detenerlo.\n\n• <b>Orden de las emisoras.</b> El botón aleatorio decide qué hace Siguiente. Anterior recorre tu historial.\n\n• <b>Ordena los juegos</b> por fecha, también en el coche.\n\n• <b>Mejor búsqueda.</b> Primero se comprueban las emisoras que faltan y se pueden reproducir más grabaciones.\n\n• <b>Nuevo diseño.</b> Logotipos sin marco sobre un fondo difuminado con los colores del juego.\n\n• <b>Primero, el juego.</b> La app se abre con tus juegos. Toca uno para abrir su carrusel y toca el logotipo del juego para volver.\n\n• <b>Solo tus juegos.</b> Oculta los que no necesites al final de los ajustes.\n\n• <b>Cargar para el camino.</b> Carga por Wi-Fi hasta 60 minutos de la emisora actual.\n\n• <b>Tu idioma.</b> La app sigue el idioma del sistema.</string>
+    <string name="changelog_details">• <b>Fondos nuevos.</b> Escenas nítidas y animadas, dibujadas para esta app, dos por juego. Elige Fijo en Fondo del reproductor para detenerlas.\n\n• <b>Signal Drift.</b> Un pequeño juego para las pausas, junto a Favoritos. La radio sigue sonando.\n\n• <b>Orden de las emisoras.</b> El botón aleatorio decide qué hace Siguiente. Anterior recorre tu historial.\n\n• <b>Ordena los juegos</b> por fecha, también en el coche.\n\n• <b>Mejor búsqueda.</b> Primero se comprueban las emisoras que faltan y se pueden reproducir más grabaciones.\n\n• <b>Nuevo diseño.</b> Logotipos sin marco sobre un fondo difuminado con los colores del juego.\n\n• <b>Primero, el juego.</b> La app se abre con tus juegos. Toca uno para abrir su carrusel y toca el logotipo del juego para volver.\n\n• <b>Solo tus juegos.</b> Oculta los que no necesites al final de los ajustes.\n\n• <b>Cargar para el camino.</b> Carga por Wi-Fi hasta 60 minutos de la emisora actual.\n\n• <b>Tu idioma.</b> La app sigue el idioma del sistema.</string>
     <string name="android_auto_setup"><b>Muestra GTA Radio en la pantalla del coche</b>\n\n1. Abre <b>Android Auto</b> en los ajustes del teléfono.\n\n2. En <b>Información</b>, toca <b>Versión</b> y luego 10 veces <b>Información de versión y permisos</b>. Toca <b>Aceptar</b>.\n\n3. Toca <b>⋮ → Ajustes para desarrolladores</b> y activa <b>Orígenes desconocidos</b>.\n\n4. Abre <b>GTA Radio</b> en el teléfono y toca <b>Buscar emisoras</b>. Vuelve a conectar Android Auto y elige <b>GTA Radio</b> en el menú del coche.\n\n5. Si falta el icono, abre <b>Android Auto → Personalizar menú de aplicaciones</b>, marca <b>GTA Radio</b> y vuelve a conectar.\n\nToca el icono de orden en el reproductor o en Más para cambiar de modo. Siguiente lo respeta, también en el volante. En aleatorio, Anterior recorre tu historial.</string>
     <string name="source_close_hint">Cerrar consejo</string>
     <string name="source_disable_hints">No volver a recordármelo</string>
@@ -179,4 +179,15 @@
         <item quantity="one">%d emisora encontrada</item>
         <item quantity="other">%d emisoras encontradas</item>
     </plurals>
+    <string name="game_open">Jugar a Signal Drift</string>
+    <string name="game_close">Cerrar el juego</string>
+    <string name="game_how">Desliza el dedo para guiar la señal entre las antenas. Pasar por el centro suma un combo. Evita la estática y recoge chispas.</string>
+    <string name="game_start">Toca para jugar</string>
+    <string name="game_paused">En pausa</string>
+    <string name="game_over">Señal perdida</string>
+    <string name="game_score">%1$d puntos</string>
+    <string name="game_record">Nuevo récord: %1$d puntos</string>
+    <string name="game_best">Récord: %1$d</string>
+    <string name="game_clear">¡Nítido!</string>
+    <string name="game_safety">Juega solo cuando no conduzcas.</string>
 </resources>

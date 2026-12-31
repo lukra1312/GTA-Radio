@@ -6,7 +6,7 @@
 
 Listen to GTA radio on your Android phone or through **Android Auto**. Pick a game and tune in mid-broadcast. The catalogue lists **165 stations across 12 games**, from the original GTA to GTA VI.
 
-**[Download the latest APK](https://github.com/lukra1312/GTA-Radio/releases/latest)** · [What’s new in 0.9.11 beta](release/BETA-RELEASE-NOTES.md) · [Android Auto setup](#set-up-android-auto)
+**[Download the latest APK](https://github.com/lukra1312/GTA-Radio/releases/latest)** · [What’s new in 0.9.12 beta](release/BETA-RELEASE-NOTES.md) · [Android Auto setup](#set-up-android-auto)
 
 This is a modified version of [liongalahad/GTA-Radio](https://github.com/liongalahad/GTA-Radio) with a station carousel for phone and car, a game selection, loading for the road and seven languages. It installs next to the original app and does not replace it.
 
@@ -31,7 +31,11 @@ The app does not bundle station recordings. Which stations you can play depends 
 
 ## The background
 
-On the phone, the blurred background flows slowly behind the station logos. Choose **Settings → Player background → Fixed** to keep it still. It also rests while the battery saver is on.
+On the phone, two animated scenes take turns behind each game: skylines, coasts, harbours, hills and more. They are original drawings made for this app, not pictures from the games. They are drawn as shapes, so they stay sharp on every display. Choose **Settings → Player background → Fixed** to keep them still. They also rest while the battery saver is on.
+
+## Signal Drift
+
+A small game for breaks. Tap **Signal Drift** next to Favourites, slide your finger to steer the signal between the masts, avoid the static and collect sparks. The radio keeps playing. Only play when you are not driving.
 
 ## Browse and tune
 

@@ -1,5 +1,5 @@
 <resources>
-    <string name="changelog_details">• <b>Ruchome tło.</b> Rozmyte tło powoli płynie na telefonie. Wybierz Nieruchome w Tło odtwarzacza, aby je zatrzymać.\n\n• <b>Kolejność stacji.</b> Przycisk losowania określa, co robi Następna. Poprzednia cofa się w historii.\n\n• <b>Sortowanie gier</b> według daty, także w aucie.\n\n• <b>Lepsze wyszukiwanie.</b> Najpierw sprawdzane są brakujące stacje, a odtwarzać można więcej nagrań.\n\n• <b>Nowy wygląd.</b> Logo stacji bez ramek na rozmytym tle w kolorach gry.\n\n• <b>Najpierw wybór gry.</b> Aplikacja otwiera się na liście gier. Dotknij gry, aby otworzyć karuzelę, a logo gry, aby wrócić.\n\n• <b>Tylko twoje gry.</b> Ukryj niepotrzebne gry na dole ustawień.\n\n• <b>Załaduj na drogę.</b> Ładuje przez Wi-Fi do 60 minut bieżącej stacji.\n\n• <b>Twój język.</b> Aplikacja dopasowuje się do języka systemu.</string>
+    <string name="changelog_details">• <b>Nowe tła.</b> Ostre, animowane sceny narysowane dla tej aplikacji, po dwie na grę. Wybierz Nieruchome w Tło odtwarzacza, aby je zatrzymać.\n\n• <b>Signal Drift.</b> Mała gra na przerwę, obok Ulubionych. Radio gra dalej.\n\n• <b>Kolejność stacji.</b> Przycisk losowania określa, co robi Następna. Poprzednia cofa się w historii.\n\n• <b>Sortowanie gier</b> według daty, także w aucie.\n\n• <b>Lepsze wyszukiwanie.</b> Najpierw sprawdzane są brakujące stacje, a odtwarzać można więcej nagrań.\n\n• <b>Nowy wygląd.</b> Logo stacji bez ramek na rozmytym tle w kolorach gry.\n\n• <b>Najpierw wybór gry.</b> Aplikacja otwiera się na liście gier. Dotknij gry, aby otworzyć karuzelę, a logo gry, aby wrócić.\n\n• <b>Tylko twoje gry.</b> Ukryj niepotrzebne gry na dole ustawień.\n\n• <b>Załaduj na drogę.</b> Ładuje przez Wi-Fi do 60 minut bieżącej stacji.\n\n• <b>Twój język.</b> Aplikacja dopasowuje się do języka systemu.</string>
     <string name="android_auto_setup"><b>Pokaż GTA Radio na ekranie auta</b>\n\n1. Otwórz <b>Android Auto</b> w ustawieniach telefonu.\n\n2. W sekcji <b>Informacje</b> dotknij <b>Wersja</b>, a potem 10 razy <b>Informacje o wersji i uprawnieniach</b>. Dotknij <b>OK</b>.\n\n3. Dotknij <b>⋮ → Ustawienia programisty</b> i włącz <b>Nieznane źródła</b>.\n\n4. Otwórz <b>GTA Radio</b> na telefonie i dotknij <b>Szukaj stacji</b>. Połącz Android Auto ponownie i wybierz <b>GTA Radio</b> w menu auta.\n\n5. Jeśli brakuje ikony, otwórz <b>Android Auto → Dostosuj program uruchamiający</b>, zaznacz <b>GTA Radio</b> i połącz ponownie.\n\nDotknij ikony kolejności w odtwarzaczu lub w Więcej, aby zmienić tryb. Następna stosuje się do niego, także na kierownicy. W trybie losowym Poprzednia cofa się w historii.</string>
     <string name="source_close_hint">Zamknij wskazówkę</string>
     <string name="source_disable_hints">Nie przypominaj więcej</string>
@@ -183,4 +183,15 @@
         <item quantity="many">Znaleziono %d stacji</item>
         <item quantity="other">Znaleziono %d stacji</item>
     </plurals>
+    <string name="game_open">Zagraj w Signal Drift</string>
+    <string name="game_close">Zamknij grę</string>
+    <string name="game_how">Przesuwaj palcem, aby prowadzić sygnał między masztami. Przelot środkiem buduje kombo. Omijaj szum i zbieraj iskry.</string>
+    <string name="game_start">Dotknij, aby zagrać</string>
+    <string name="game_paused">Pauza</string>
+    <string name="game_over">Utracono sygnał</string>
+    <string name="game_score">Punkty: %1$d</string>
+    <string name="game_record">Nowy rekord: %1$d</string>
+    <string name="game_best">Rekord: %1$d</string>
+    <string name="game_clear">Czysto!</string>
+    <string name="game_safety">Graj tylko wtedy, gdy nie prowadzisz.</string>
 </resources>

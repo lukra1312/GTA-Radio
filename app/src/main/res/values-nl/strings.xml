@@ -1,5 +1,5 @@
 <resources>
-    <string name="changelog_details">• <b>Bewegende achtergrond.</b> De wazige achtergrond stroomt langzaam op de telefoon. Kies Vast bij Achtergrond van de speler om hem stil te zetten.\n\n• <b>Zendervolgorde.</b> De shuffleknop bepaalt wat Volgende doet. Vorige gaat terug door je geschiedenis.\n\n• <b>Sorteer games</b> op datum, ook in de auto.\n\n• <b>Beter zoeken.</b> Ontbrekende zenders gaan voor en meer opnames zijn afspeelbaar.\n\n• <b>Nieuw uiterlijk.</b> Zenderlogo’s zonder kader op een wazige achtergrond in de kleuren van de game.\n\n• <b>Eerst de gamekeuze.</b> De app opent met je games. Tik op een game voor de carrousel en op het gamelogo om terug te gaan.\n\n• <b>Alleen jouw games.</b> Verberg onderaan de instellingen games die je niet nodig hebt.\n\n• <b>Laden voor onderweg.</b> Laadt via wifi tot 60 minuten van de huidige zender.\n\n• <b>Jouw taal.</b> De app volgt de systeemtaal.</string>
+    <string name="changelog_details">• <b>Nieuwe achtergronden.</b> Scherpe, bewegende scènes, getekend voor deze app, twee per game. Kies Vast bij Achtergrond van de speler om ze stil te zetten.\n\n• <b>Signal Drift.</b> Een klein spel voor de pauze, naast Favorieten. De radio speelt door.\n\n• <b>Zendervolgorde.</b> De shuffleknop bepaalt wat Volgende doet. Vorige gaat terug door je geschiedenis.\n\n• <b>Sorteer games</b> op datum, ook in de auto.\n\n• <b>Beter zoeken.</b> Ontbrekende zenders gaan voor en meer opnames zijn afspeelbaar.\n\n• <b>Nieuw uiterlijk.</b> Zenderlogo’s zonder kader op een wazige achtergrond in de kleuren van de game.\n\n• <b>Eerst de gamekeuze.</b> De app opent met je games. Tik op een game voor de carrousel en op het gamelogo om terug te gaan.\n\n• <b>Alleen jouw games.</b> Verberg onderaan de instellingen games die je niet nodig hebt.\n\n• <b>Laden voor onderweg.</b> Laadt via wifi tot 60 minuten van de huidige zender.\n\n• <b>Jouw taal.</b> De app volgt de systeemtaal.</string>
     <string name="android_auto_setup"><b>GTA Radio op je autoscherm tonen</b>\n\n1. Open <b>Android Auto</b> in de telefooninstellingen.\n\n2. Tik bij <b>Over</b> op <b>Versie</b> en daarna 10 keer op <b>Versie- en rechteninformatie</b>. Tik op <b>OK</b>.\n\n3. Tik op <b>⋮ → Ontwikkelaarsinstellingen</b> en zet <b>Onbekende bronnen</b> aan.\n\n4. Open <b>GTA Radio</b> op je telefoon en tik op <b>Zenders zoeken</b>. Verbind Android Auto opnieuw en kies <b>GTA Radio</b> in het app-overzicht van de auto.\n\n5. Ontbreekt het pictogram, open dan <b>Android Auto → Launcher aanpassen</b>, vink <b>GTA Radio</b> aan en verbind opnieuw.\n\nTik op het volgordepictogram in de speler of onder Meer om te wisselen. Volgende houdt zich eraan, ook op het stuur. Bij shuffle gaat Vorige terug door je geschiedenis.</string>
     <string name="source_close_hint">Tip sluiten</string>
     <string name="source_disable_hints">Niet meer herinneren</string>
@@ -179,4 +179,15 @@
         <item quantity="one">%d zender gevonden</item>
         <item quantity="other">%d zenders gevonden</item>
     </plurals>
+    <string name="game_open">Signal Drift spelen</string>
+    <string name="game_close">Spel sluiten</string>
+    <string name="game_how">Schuif met je vinger om het signaal tussen de masten te sturen. Door het midden bouw je een combo op. Ontwijk de ruis en verzamel vonken.</string>
+    <string name="game_start">Tik om te spelen</string>
+    <string name="game_paused">Gepauzeerd</string>
+    <string name="game_over">Signaal kwijt</string>
+    <string name="game_score">%1$d punten</string>
+    <string name="game_record">Nieuw record: %1$d punten</string>
+    <string name="game_best">Record: %1$d</string>
+    <string name="game_clear">Helder!</string>
+    <string name="game_safety">Speel alleen als je niet rijdt.</string>
 </resources>
