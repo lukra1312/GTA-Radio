@@ -62,9 +62,10 @@ import java.util.function.ToIntFunction;
 @OptIn(markerClass = UnstableApi.class)
 public final class MainActivity extends Activity {
     private static final int PICTURES_REQUEST = 41;
+    private static final String PICTURES_FOR = "pictures_for";
     private static final String CHANGELOG_DISMISSED = "changelog_dismissed_release";
     // Bump this when publishing new notes without changing the Android version code.
-    private static final int CHANGELOG_REVISION = 5;
+    private static final int CHANGELOG_REVISION = 6;
     private static final String GAME_HINT_SEEN = "game_hint_seen";
     private static final String SOURCE_HINT_DISABLED = "source_hint_disabled";
     private static final int SURFACE = 0xff191f2b;
@@ -121,6 +122,8 @@ public final class MainActivity extends Activity {
     private Dialog openDialog;
     private Dialog gameDialog;
     private LivingBackdrop gameScene;
+    /** Station or set the open picture selection is for. Survives a restart of the screen. */
+    private String picturesFor;
     private AlertDialog settingsChoiceDialog;
     private AlertDialog recordingDialog;
     private AlertDialog changelogDialog;
@@ -264,7 +267,9 @@ public final class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         updates.start();
-        BackdropPictures.load(this, this::redrawBackdrops);
+        BackdropPictures.onChange(this::updatePictures);
+        BackdropPictures.start(this);
+        updatePictures();
         updateMotion();
         catalog.discovery.addDiscoveryListener(discoveryListener);
         catalog.discovery.setInUse(this, true);
@@ -304,6 +309,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
+        BackdropPictures.onChange(null);
         dismissControlHint();
         if (recordingDialog != null) recordingDialog.dismiss();
         preferences.unregisterOnSharedPreferenceChangeListener(preferenceListener);
@@ -325,6 +331,7 @@ public final class MainActivity extends Activity {
         state.putInt("favourites_scroll", savedFavouritesScroll);
         state.putBundle("station_scrolls", stationScrolls);
         state.putBoolean("now_playing", expanded != null);
+        state.putString(PICTURES_FOR, picturesFor);
         super.onSaveInstanceState(state);
     }
 
@@ -472,21 +479,41 @@ public final class MainActivity extends Activity {
         showSheet(settings);
     }
 
+    /** Asks whether the pictures are for the current station or for all. */
     private void showPictureSettings() {
-        boolean chosen = !BackdropPictures.current().isEmpty();
-        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+        Catalog.Station station = currentStation();
+        if (station == null) {
+            showPictures(null);
+            return;
+        }
+        CharSequence[] scopes = {getString(R.string.pictures_for, station.name), getString(R.string.pictures_for_all)};
+        showSettingsChoice(new AlertDialog.Builder(this)
                 .setTitle(R.string.pictures_heading)
-                .setMessage(getString(R.string.pictures_details, BackdropPictures.LIMIT))
-                .setPositiveButton(R.string.pictures_choose, (dialog, which) -> choosePictures())
+                .setItems(scopes, (dialog, choice) -> {
+                    settingsChoiceDialog = null;
+                    showPictures(choice == 0 ? station : null);
+                })
+                .setNegativeButton(android.R.string.cancel, null));
+    }
+
+    /** @param station null for all stations without pictures of their own */
+    private void showPictures(Catalog.Station station) {
+        String key = BackdropPictures.key(station);
+        String details = getString(R.string.pictures_details, BackdropPictures.LIMIT) + "\n\n"
+                + getString(station == null ? R.string.pictures_details_all : R.string.pictures_details_station);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(station == null ? getString(R.string.pictures_for_all) : getString(R.string.pictures_for, station.name))
+                .setMessage(details)
+                .setPositiveButton(R.string.pictures_choose, (dialog, which) -> choosePictures(key))
                 .setNegativeButton(android.R.string.cancel, null);
-        if (chosen) {
-            builder.setNeutralButton(R.string.pictures_remove,
-                    (dialog, which) -> BackdropPictures.remove(this, this::redrawBackdrops));
+        if (BackdropPictures.has(key)) {
+            builder.setNeutralButton(R.string.pictures_remove, (dialog, which) -> BackdropPictures.remove(this, key));
         }
         showSettingsChoice(builder);
     }
 
-    private void choosePictures() {
+    private void choosePictures(String key) {
+        picturesFor = key;
         try {
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), PICTURES_REQUEST);
@@ -497,22 +524,28 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request != PICTURES_REQUEST || result != RESULT_OK || data == null) return;
+        if (request != PICTURES_REQUEST || result != RESULT_OK || data == null || picturesFor == null) return;
         List<android.net.Uri> chosen = new ArrayList<>();
         android.content.ClipData several = data.getClipData();
         if (several != null) for (int i = 0; i < several.getItemCount(); i++) chosen.add(several.getItemAt(i).getUri());
         else if (data.getData() != null) chosen.add(data.getData());
-        BackdropPictures.replace(this, chosen, count -> {
-            if (isDestroyed()) return;
-            if (count == 0) Toast.makeText(this, R.string.pictures_failed, Toast.LENGTH_SHORT).show();
-            redrawBackdrops();
+        BackdropPictures.replace(this, picturesFor, chosen, count -> {
+            if (count == 0 && !isDestroyed()) Toast.makeText(this, R.string.pictures_failed, Toast.LENGTH_SHORT).show();
         });
     }
 
-    private void redrawBackdrops() {
-        gamesScene.invalidateSelf();
-        if (expanded != null) expanded.scene.invalidateSelf();
-        if (gameScene != null) gameScene.invalidateSelf();
+    /** Gives every backdrop the pictures of the station it stands for. */
+    private void updatePictures() {
+        Catalog.Station station = currentStation();
+        show(gamesScene, station);
+        if (gameScene != null) show(gameScene, station);
+        if (expanded != null) show(expanded.scene, expanded.centred == null ? station : expanded.centred);
+    }
+
+    private void show(LivingBackdrop scene, Catalog.Station station) {
+        List<android.graphics.Bitmap> pictures = BackdropPictures.of(this, station);
+        // The backdrop stays as it is until they have been read.
+        if (pictures != null) scene.setPictures(pictures);
     }
 
     private void addDataModeSetting(LinearLayout page, boolean metered) {
@@ -1400,6 +1433,8 @@ public final class MainActivity extends Activity {
         private DialView dialView;
         /** In a view of its own, so that its motion never redraws the logos. */
         final LivingBackdrop scene = new LivingBackdrop(0);
+        /** Station in front on the dial, which need not play yet. */
+        private Catalog.Station centred;
         /** Loads the station for a trip and shows how far that has come. */
         private TextView loadLabel;
         private LinearLayout loadChip;
@@ -1462,7 +1497,12 @@ public final class MainActivity extends Activity {
                 @Override public long bufferedMs() {
                     return controller == null ? 0 : controller.getTotalBufferedDuration();
                 }
-                @Override public void onCentred(Catalog.Station station) { updateFavouriteKey(station); updateLoadChip(); }
+                @Override public void onCentred(Catalog.Station station) {
+                    updateFavouriteKey(station);
+                    updateLoadChip();
+                    centred = station;
+                    updatePictures();
+                }
                 @Override public void onDialShown(String dialId) {
                     colourLoadChip(dialId);
                     scene.show(CarDialTheme.of(dialId));
@@ -1743,10 +1783,14 @@ public final class MainActivity extends Activity {
 
     private AlertDialog showSettingsChoice(AlertDialog.Builder builder) {
         if (settingsChoiceDialog != null) return null;
-        settingsChoiceDialog = builder.create();
-        settingsChoiceDialog.setOnDismissListener(ignored -> settingsChoiceDialog = null);
-        settingsChoiceDialog.show();
-        return settingsChoiceDialog;
+        AlertDialog dialog = builder.create();
+        settingsChoiceDialog = dialog;
+        // A choice can open the next dialog before this one reports its end.
+        dialog.setOnDismissListener(ignored -> {
+            if (settingsChoiceDialog == dialog) settingsChoiceDialog = null;
+        });
+        dialog.show();
+        return dialog;
     }
 
     private CheckBox reminderCheckbox(String preferenceKey) {
@@ -1947,6 +1991,7 @@ public final class MainActivity extends Activity {
         FrameLayout screen = new FrameLayout(this);
         gameScene = new LivingBackdrop(0x73100a14);
         gameScene.show(theme);
+        updatePictures();
         View backdrop = new View(this);
         backdrop.setBackground(gameScene);
         screen.addView(backdrop, new FrameLayout.LayoutParams(MATCH, MATCH));
@@ -2065,6 +2110,10 @@ public final class MainActivity extends Activity {
         ScrollView list = new ScrollView(this);
         list.addView(choices);
         panel.addView(list, new LinearLayout.LayoutParams(MATCH, WRAP));
+        panel.addView(settingsAction(getString(R.string.pictures_heading), () -> {
+            if (recordingDialog != null) recordingDialog.dismiss();
+            showPictures(station);
+        }));
         panel.addView(settingsAction(getString(R.string.exclude_station), () -> {
             if (recordingDialog != null) recordingDialog.dismiss();
             StationExclusions.set(preferences, station.id, true);
@@ -2267,6 +2316,7 @@ public final class MainActivity extends Activity {
         for (Tile tile : visibleTiles) tile.update(station, playing);
         for (GameCard card : visibleGameCards) card.update(station, playing);
         updateGamesBackdrop();
+        updatePictures();
     }
 
     private void miniOpenDescription(Catalog.Station station, String subtitle) {

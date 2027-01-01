@@ -6,7 +6,11 @@
     <string name="games_oldest">Oldest first</string>
     <string name="games_sort">Games by release year, %1$s. Switch to %2$s</string>
     <string name="pictures_heading">Own background pictures</string>
-    <string name="pictures_details">Choose up to %1$d pictures from your phone. They appear slightly blurred behind the player, and the app keeps small copies. Without your own pictures you see the drawn scenes.</string>
+    <string name="pictures_details">Choose up to %1$d pictures from your phone. They appear slightly blurred behind the player, and the app keeps small copies.</string>
+    <string name="pictures_for">For %1$s</string>
+    <string name="pictures_for_all">For all stations</string>
+    <string name="pictures_details_station">Without pictures of its own, the station shows those for all stations, or the drawn scenes.</string>
+    <string name="pictures_details_all">Stations with pictures of their own keep them.</string>
     <string name="pictures_choose">Choose pictures</string>
     <string name="pictures_remove">Remove</string>
     <string name="pictures_failed">The pictures could not be opened.</string>

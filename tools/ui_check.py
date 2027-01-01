@@ -7,9 +7,11 @@ Usage: ui_check.py app.apk screenshot-folder
 """
 import json
 import re
+import struct
 import subprocess
 import sys
 import time
+import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -110,6 +112,120 @@ def placeholder_stations():
                  f"chmod 660 {folder}/station_sources.xml && restorecon -R {folder}")
 
 
+COLOURS = {"red": (255, 0, 0), "green": (0, 255, 0), "blue": (0, 0, 255)}
+
+
+def plain_picture(colour):
+    """A PNG in one colour."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    side = 300
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress((b"\0" + bytes(COLOURS[colour]) * side) * side)) + chunk(b"IEND", b""))
+
+
+def vice_city():
+    game = next(g for g in json.loads(Path("app/src/main/assets/catalog.json").read_text()) if g["id"] == "vc")
+    return game["name"], [(s["id"], s["name"]) for s in game["stations"]]
+
+
+def station_pictures():
+    """Blue for every second Vice City station. All others have none of their own and fall back to green."""
+    folder = f"/data/data/{APP}/no_backup"
+    adb("shell", "am", "force-stop", APP)
+    sets = {"_all": "green", **{f"vc_{key}": "blue" for key, _ in vice_city()[1][::2]}}
+    for name, colour in sets.items():
+        Path("/tmp/picture.png").write_bytes(plain_picture(colour))
+        adb("shell", "mkdir", "-p", f"{folder}/backdrops/{name}")
+        adb("push", "/tmp/picture.png", f"{folder}/backdrops/{name}/0.jpg")
+    data = f"/data/data/{APP}"
+    adb("shell", f"chown -R $(stat -c %u:%g {data}/shared_prefs) {folder} && chmod -R 770 {folder} && restorecon -R {folder}")
+
+
+def centred():
+    """The Vice City station in front on the dial."""
+    game, stations = vice_city()
+    for text, _ in nodes():
+        for index, (_, name) in enumerate(stations):
+            if text.startswith(f"{name}, {game}"):
+                return index, name
+    raise SystemExit(f"No station on the dial. Found: {[text for text, _ in nodes()]}")
+
+
+def expect_colour(colour):
+    for attempt in range(4):
+        raw = adb("exec-out", "screencap")
+        across, down = struct.unpack("<II", raw[:8])
+        pixels = raw[len(raw) - across * down * 4:]
+        spots = [(y * across + x) * 4 for y in range(down // 20, down * 19 // 20, 37) for x in range(5, across, 41)]
+        middle = [sorted(pixels[spot + channel] for spot in spots)[len(spots) // 2] for channel in range(3)]
+        strongest = max(range(3), key=lambda channel: middle[channel])
+        if COLOURS[colour][strongest] and middle[strongest] > 2 * sorted(middle)[1]:
+            print("background:", colour, middle)
+            return
+        time.sleep(1)
+    shot("wrong-background")
+    raise SystemExit(f"The background is not {colour}: {middle}")
+
+
+def check_station_pictures():
+    station_pictures()
+    launch()
+    tap("Vice City,")
+    find("Load for the road")
+    seen = set()
+    for step in range(6):
+        time.sleep(1.5)
+        index, name = centred()
+        colour = "green" if index % 2 else "blue"
+        print("station:", name)
+        expect_colour(colour)
+        if colour not in seen:
+            shot(f"15-pictures-{colour}")
+        seen.add(colour)
+        if len(seen) == 2:
+            break
+        tap("Next station")
+    assert len(seen) == 2, "Both kinds of station should have been on show"
+
+    # Choose a picture the way a listener does.
+    Path("/tmp/picture.png").write_bytes(plain_picture("red"))
+    adb("push", "/tmp/picture.png", "/sdcard/Download/testpicture.png")
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary", check=False)
+    tap("Settings")
+    for _ in range(6):
+        adb("shell", "input", "swipe", str(width // 2), str(height * 4 // 5), str(width // 2), str(height * 2 // 5), "200")
+    time.sleep(1)
+    tap("Own background pictures")
+    shot("16-pictures-scope")
+    tap(f"For {name}")
+    find("REMOVE") if colour == "blue" else absent("REMOVE")
+    shot("17-pictures-station")
+    tap("CHOOSE PICTURES")
+    time.sleep(2)
+    shot("18-picture-selection")
+    tap("testpicture.png")
+    time.sleep(2)
+    shot("19-after-selection")
+    for attempt in range(3):
+        if any(text == "Load for the road" for text, _ in nodes()):
+            break
+        adb("shell", "input", "keyevent", "BACK")
+        time.sleep(1)
+    assert centred()[1] == name
+    expect_colour("red")
+    shot("20-chosen-picture")
+    tap("Next station")
+    time.sleep(1.5)
+    index, _ = centred()
+    expect_colour("green" if index % 2 else "blue")
+    tap("Previous station")
+    time.sleep(1.5)
+    assert centred()[1] == name
+    expect_colour("red")
+    print("Each station shows its own pictures")
+
+
 adb("root")
 adb("wait-for-device")
 time.sleep(3)
@@ -182,6 +298,9 @@ shot("09-loading")
 adb("shell", "input", "keyevent", "BACK")
 find("Choose a game")
 
+check_station_pictures()
+adb("shell", "rm", "-r", f"/data/data/{APP}/no_backup/backdrops")
+
 for language, title in {"de": "Spiel wählen", "pl": "Wybierz grę", "fr": "Choisir un jeu"}.items():
     adb("shell", "cmd", "locale", "set-app-locales", APP, "--user", "0", "--locales", language)
     launch()
@@ -194,6 +313,7 @@ for language, title in {"de": "Spiel wählen", "pl": "Wybierz grę", "fr": "Choi
         time.sleep(1)
         shot("11-settings")
         tap("Eigene Hintergrundbilder")
+        tap("Für alle Sender")
         find("BILDER WÄHLEN")
         shot("11b-own-pictures")
         adb("shell", "input", "keyevent", "BACK")

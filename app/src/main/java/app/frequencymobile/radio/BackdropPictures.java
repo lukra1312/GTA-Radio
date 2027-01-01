@@ -15,41 +15,113 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-/** Pictures the listener chose as background. Small, slightly blurred copies stay in the app's own storage. */
+/**
+ * Pictures the listener chose as background, for single stations or for all of them. Small, slightly blurred
+ * copies stay in the app's own storage, outside the backup so that they never crowd out the settings.
+ * Everything except reading and writing happens on the main thread.
+ */
 final class BackdropPictures {
     static final int LIMIT = 8;
-    private static final int LONG_SIDE = 960, BLUR = 3;
+    /** Stands for every station without pictures of its own. */
+    static final String ALL = "_all";
+    private static final int LONG_SIDE = 960, BLUR = 3, KEPT_SETS = 3;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static volatile List<Bitmap> current = Collections.emptyList();
-    private static boolean loaded;
+    /** Names of the saved sets. */
+    private static final Set<String> saved = new HashSet<>();
+    /** Sets in memory, the one used last at the end. */
+    private static final LinkedHashMap<String, List<Bitmap>> sets = new LinkedHashMap<>(8, .75f, true);
+    private static final Set<String> loading = new HashSet<>();
+    private static boolean started;
+    private static Runnable changed;
 
     private BackdropPictures() {}
 
-    static List<Bitmap> current() { return current; }
+    /** @param listener told when other pictures are ready, or null */
+    static void onChange(Runnable listener) { changed = listener; }
 
-    /** Reads the saved pictures once per process. */
-    static void load(Context context, Runnable done) {
-        if (loaded) return;
-        loaded = true;
-        File folder = folder(context);
+    static String key(Catalog.Station station) { return station == null ? ALL : station.id.replace('/', '_'); }
+
+    static boolean has(String key) { return saved.contains(key); }
+
+    /** Finds the saved sets once per process. */
+    static void start(Context context) {
+        if (started) return;
+        started = true;
+        File folder = folder(context), before = new File(context.getFilesDir(), "backdrops");
         WORKER.execute(() -> {
-            List<Bitmap> pictures = read(folder);
-            if (pictures.isEmpty()) return;
-            current = pictures;
-            MAIN.post(done);
+            if (before.isDirectory()) {
+                folder.mkdirs();
+                if (!before.renameTo(new File(folder, ALL))) clear(before);
+            }
+            String[] names = folder.list();
+            MAIN.post(() -> {
+                if (names != null) saved.addAll(Arrays.asList(names));
+                notifyChange();
+            });
         });
     }
 
-    /** Replaces the pictures. Reports how many could be read; with none, the previous ones stay. */
-    static void replace(Context context, List<Uri> chosen, Consumer<Integer> done) {
+    /**
+     * @return the pictures for a station, an empty list if the drawn scenes belong there, or null while
+     *     they are being read
+     */
+    static List<Bitmap> of(Context context, Catalog.Station station) {
+        String key = key(station);
+        if (!saved.contains(key)) key = ALL;
+        if (!saved.contains(key)) return Collections.emptyList();
+        List<Bitmap> pictures = sets.get(key);
+        if (pictures == null) read(context, key);
+        return pictures;
+    }
+
+    private static void read(Context context, String key) {
+        if (!loading.add(key)) return;
+        File folder = new File(folder(context), key);
+        WORKER.execute(() -> {
+            List<Bitmap> pictures = new ArrayList<>();
+            File[] files = folder.listFiles();
+            if (files != null) {
+                Arrays.sort(files);
+                for (File file : files) {
+                    Bitmap picture = BitmapFactory.decodeFile(file.getPath());
+                    if (picture != null) pictures.add(picture);
+                }
+            }
+            MAIN.post(() -> {
+                // Chosen anew or removed in the meantime.
+                if (!loading.remove(key)) return;
+                if (pictures.isEmpty()) saved.remove(key);
+                else keep(key, pictures);
+                notifyChange();
+            });
+        });
+    }
+
+    private static void keep(String key, List<Bitmap> pictures) {
+        sets.put(key, pictures);
+        Iterator<String> oldest = sets.keySet().iterator();
+        while (sets.size() > KEPT_SETS && oldest.hasNext()) {
+            oldest.next();
+            oldest.remove();
+        }
+    }
+
+    private static void notifyChange() { if (changed != null) changed.run(); }
+
+    /** Replaces a set. Reports how many pictures could be read; with none, the previous ones stay. */
+    static void replace(Context context, String key, List<Uri> chosen, Consumer<Integer> done) {
         Context app = context.getApplicationContext();
-        File folder = folder(app);
+        File folder = new File(folder(app), key);
         WORKER.execute(() -> {
             List<Bitmap> pictures = new ArrayList<>();
             for (Uri uri : chosen.subList(0, Math.min(LIMIT, chosen.size()))) {
@@ -69,38 +141,34 @@ final class BackdropPictures {
                         // Shown until the app closes, but not kept.
                     }
                 }
-                current = pictures;
             }
-            MAIN.post(() -> done.accept(pictures.size()));
+            MAIN.post(() -> {
+                if (!pictures.isEmpty()) {
+                    loading.remove(key);
+                    saved.add(key);
+                    keep(key, pictures);
+                    notifyChange();
+                }
+                done.accept(pictures.size());
+            });
         });
     }
 
-    static void remove(Context context, Runnable done) {
-        File folder = folder(context);
-        WORKER.execute(() -> {
-            clear(folder);
-            current = Collections.emptyList();
-            MAIN.post(done);
-        });
+    static void remove(Context context, String key) {
+        File folder = new File(folder(context), key);
+        loading.remove(key);
+        saved.remove(key);
+        sets.remove(key);
+        WORKER.execute(() -> clear(folder));
+        notifyChange();
     }
 
-    private static File folder(Context context) { return new File(context.getFilesDir(), "backdrops"); }
-
-    private static List<Bitmap> read(File folder) {
-        File[] files = folder.listFiles();
-        List<Bitmap> pictures = new ArrayList<>();
-        if (files == null) return pictures;
-        Arrays.sort(files);
-        for (File file : files) {
-            Bitmap picture = BitmapFactory.decodeFile(file.getPath());
-            if (picture != null) pictures.add(picture);
-        }
-        return pictures;
-    }
+    private static File folder(Context context) { return new File(context.getNoBackupFilesDir(), "backdrops"); }
 
     private static void clear(File folder) {
         File[] files = folder.listFiles();
         if (files != null) for (File file : files) file.delete();
+        folder.delete();
     }
 
     private static Bitmap decode(Context context, Uri uri) throws IOException {
