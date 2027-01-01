@@ -3,6 +3,11 @@ on:
   push:
     branches: [car-dial]
   workflow_dispatch:
+    inputs:
+      release:
+        description: Leave the tested APK in a draft release
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -60,8 +65,8 @@ jobs:
         with:
           name: Screenshots
           path: screens
-      # A commit marked [release] also leaves the tested APK in a draft release, which only the owner sees.
-      - if: contains(github.event.head_commit.message, '[release]')
+      # A commit marked [release], or the release option of a manual run, also leaves the tested APK in a draft release, which only the owner sees.
+      - if: inputs.release || contains(github.event.head_commit.message, '[release]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -25,6 +25,16 @@ class TrackListTest {
             read("0:00 7 Tests - 99 Samples\n2:00 Demo - 1983\n4:00 Talk").map { it.second })
     }
 
+    @Test fun removesQuotesInPairs() {
+        assertEquals(listOf("Test Band – First", "Second by Sample Duo", "Third"),
+            read("0:00 - 2:00 Test Band - \"First\"\n2:10 2. \"Second\" by Sample Duo\n4:00 “Third”").map { it.second })
+    }
+
+    @Test fun skipsASingleWrongTime() {
+        val lines = (0..9).joinToString("\n") { if (it == 4) "0:30 Song x" else "${it * 3}:00 Song ${'a' + it}" }
+        assertEquals(9, read(lines).size)
+    }
+
     @Test fun rejectsListsThatCannotBeStartTimes() {
         assertTrue(read("Test Band - First 3:20\nSample Duo - Second 4:10\nDemo Trio - Third 2:55").isEmpty())
         assertTrue(read("0:00 A song\n3:00 B song\n1:10:00 C song").isEmpty())

@@ -37,6 +37,8 @@ While a station plays, the phone and Android Auto show the current song and arti
 
 On the phone, two animated scenes take turns behind each game: skylines, coasts, harbours, hills and more. They are original drawings made for this app, not pictures from the games. They are drawn as shapes, so they stay sharp on every display. Choose **Settings → Player background → Fixed** to keep them still. They also rest while the battery saver is on.
 
+Prefer your own? **Settings → Own background pictures** takes up to eight pictures from your phone and shows them slightly blurred, moving slowly. They stay on your phone.
+
 ## Signal Drift
 
 A small game for breaks. Tap **Signal Drift** next to Favourites, slide your finger to steer the signal between the masts, avoid the static and collect sparks. The radio keeps playing. Only play when you are not driving.

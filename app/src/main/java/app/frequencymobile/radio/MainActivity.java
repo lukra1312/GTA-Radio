@@ -61,6 +61,7 @@ import java.util.function.ToIntFunction;
 
 @OptIn(markerClass = UnstableApi.class)
 public final class MainActivity extends Activity {
+    private static final int PICTURES_REQUEST = 41;
     private static final String CHANGELOG_DISMISSED = "changelog_dismissed_release";
     // Bump this when publishing new notes without changing the Android version code.
     private static final int CHANGELOG_REVISION = 5;
@@ -263,6 +264,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         updates.start();
+        BackdropPictures.load(this, this::redrawBackdrops);
         updateMotion();
         catalog.discovery.addDiscoveryListener(discoveryListener);
         catalog.discovery.setInUse(this, true);
@@ -453,10 +455,10 @@ public final class MainActivity extends Activity {
                 settingsInfoAction(R.string.credits_heading,
                         R.string.credit_original_project, R.string.credit_licence, R.string.credit_fm_sweep),
                 settingsAction(getString(R.string.check_updates), () -> updates.checkNow(true)));
-        library.addView(settingsAction(getString(R.string.games_shown_heading), () -> {
+        addSettingsPair(library, settingsAction(getString(R.string.games_shown_heading), () -> {
             openDialog.dismiss();
             showGameChooser(this::showSettings);
-        }));
+        }), settingsAction(getString(R.string.pictures_heading), this::showPictureSettings));
 
         var screen = getResources().getConfiguration();
         if (screen.screenWidthDp >= 560 && screen.screenHeightDp < 460) {
@@ -468,6 +470,49 @@ public final class MainActivity extends Activity {
         ScrollView settings = new ScrollView(this);
         settings.addView(page);
         showSheet(settings);
+    }
+
+    private void showPictureSettings() {
+        boolean chosen = !BackdropPictures.current().isEmpty();
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(R.string.pictures_heading)
+                .setMessage(getString(R.string.pictures_details, BackdropPictures.LIMIT))
+                .setPositiveButton(R.string.pictures_choose, (dialog, which) -> choosePictures())
+                .setNegativeButton(android.R.string.cancel, null);
+        if (chosen) {
+            builder.setNeutralButton(R.string.pictures_remove,
+                    (dialog, which) -> BackdropPictures.remove(this, this::redrawBackdrops));
+        }
+        showSettingsChoice(builder);
+    }
+
+    private void choosePictures() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), PICTURES_REQUEST);
+        } catch (android.content.ActivityNotFoundException missing) {
+            Toast.makeText(this, R.string.pictures_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICTURES_REQUEST || result != RESULT_OK || data == null) return;
+        List<android.net.Uri> chosen = new ArrayList<>();
+        android.content.ClipData several = data.getClipData();
+        if (several != null) for (int i = 0; i < several.getItemCount(); i++) chosen.add(several.getItemAt(i).getUri());
+        else if (data.getData() != null) chosen.add(data.getData());
+        BackdropPictures.replace(this, chosen, count -> {
+            if (isDestroyed()) return;
+            if (count == 0) Toast.makeText(this, R.string.pictures_failed, Toast.LENGTH_SHORT).show();
+            redrawBackdrops();
+        });
+    }
+
+    private void redrawBackdrops() {
+        gamesScene.invalidateSelf();
+        if (expanded != null) expanded.scene.invalidateSelf();
+        if (gameScene != null) gameScene.invalidateSelf();
     }
 
     private void addDataModeSetting(LinearLayout page, boolean metered) {

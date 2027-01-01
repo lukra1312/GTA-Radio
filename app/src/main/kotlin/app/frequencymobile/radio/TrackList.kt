@@ -13,7 +13,8 @@ private val timestamp = Regex("""(?<![\d:.])(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)(?
 private val numbering = Regex("""^\s*(?:#?\d{1,3}\s*[.)]|#\d{1,3}\b)\s*""")
 private val brackets = Regex("""\(\s*\)|\[\s*]|\{\s*}""")
 private val link = Regex("""https?://\S+""")
-private const val EDGE = " \t\u00a0-–—|:;,.•·*~>=→▶►_\"“”"
+private val quotes = Regex("""["“”„]""")
+private const val EDGE = " \t\u00a0-–—|:;,.•·*~>=→▶►_"
 private val separator = Regex("""\s+[-–—|]\s+""")
 
 /** Finds the songs of a recording in the answer to YouTube's "next" request. Chapters come first, as they are checked. */
@@ -76,15 +77,32 @@ private fun seconds(text: String?): Long? {
 }
 
 private fun cleanLabel(raw: String): String? {
-    var label = brackets.replace(link.replace(raw, " "), " ").trim { it in EDGE }
+    var label = brackets.replace(quotes.replace(link.replace(raw, " "), ""), " ").trim { it in EDGE }
     label = numbering.replace(label, "").trim { it in EDGE }
     label = separator.replace(label, " – ").replace(Regex("""\s+"""), " ")
     return label.takeIf { it.any(Char::isLetter) }?.take(MAX_LABEL)?.trim()
 }
 
+/** The longest run of entries whose times rise. */
+private fun ascending(tracks: List<RadioDiscovery.Track>): List<RadioDiscovery.Track> {
+    if (tracks.size > 500) return emptyList()
+    val length = IntArray(tracks.size) { 1 }
+    val before = IntArray(tracks.size) { -1 }
+    for (i in tracks.indices) for (j in 0 until i) {
+        if (tracks[j].startMs() < tracks[i].startMs() && length[j] + 1 > length[i]) {
+            length[i] = length[j] + 1
+            before[i] = j
+        }
+    }
+    val last = tracks.indices.maxByOrNull { length[it] } ?: return emptyList()
+    return generateSequence(last) { before[it].takeIf { index -> index >= 0 } }.map { tracks[it] }.toList().asReversed()
+}
+
 /** Song lengths instead of start times, or a list of another recording, would show wrong names. */
 private fun plausible(tracks: List<RadioDiscovery.Track>, durationMs: Long): List<RadioDiscovery.Track> {
-    if (tracks.size < MIN_TRACKS || tracks.zipWithNext().any { (a, b) -> b.startMs() <= a.startMs() }) return emptyList()
-    if (durationMs > 0 && tracks.last().startMs() >= durationMs) return emptyList()
-    return tracks
+    val ordered = ascending(tracks)
+    // A mistyped time or two must not cost the whole list.
+    if (ordered.size < MIN_TRACKS || ordered.size < tracks.size * .85f) return emptyList()
+    if (durationMs > 0 && ordered.last().startMs() >= durationMs) return emptyList()
+    return ordered
 }
