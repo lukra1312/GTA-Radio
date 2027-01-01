@@ -479,9 +479,11 @@ public final class MainActivity extends Activity {
         showSheet(settings);
     }
 
-    /** Asks whether the pictures are for the current station or for all. */
+    /** Asks whether the pictures are for one station or for all. */
     private void showPictureSettings() {
-        Catalog.Station station = currentStation();
+        // With the dial open, that is the station in front, even before it plays.
+        Catalog.Station station = expanded != null && radioDialog != null && expanded.centred != null
+                ? expanded.centred : currentStation();
         if (station == null) {
             showPictures(null);
             return;
