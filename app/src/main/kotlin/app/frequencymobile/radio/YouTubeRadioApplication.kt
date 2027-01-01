@@ -130,7 +130,8 @@ class YouTubeRadioApplication : Application(), RadioDiscovery {
                 val tracks = tracksFrom(youtube.videoPage(videoId), durationMs)
                 trackLists.put(videoId, tracks)
                 result.set(tracks)
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
+                // A missing song name must never stop the radio.
                 result.setException(error)
             }
         }

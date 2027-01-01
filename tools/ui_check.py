@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Starts the built app on an emulator and walks through the main screens.
 
-Fails if the app crashes or a screen lacks its texts. Playback is not tested: the stations
+Fails if the app crashes or a screen lacks its texts. Except for one attempt to play, the stations
 are placeholders, written to the emulator's app data so that the dial has something to show.
 Usage: ui_check.py app.apk screenshot-folder
 """
 import json
+import os
 import re
 import struct
 import subprocess
@@ -89,14 +90,17 @@ def launch():
     time.sleep(3)
 
 
-def placeholder_stations():
+def placeholder_stations(real=False):
+    """@param real use the recordings the app ships with, so that playback can be tried"""
+    sources = json.loads(Path("app/src/main/assets/station-sources.json").read_text())["stations"]
     games = json.loads(Path("app/src/main/assets/catalog.json").read_text())
     now = int(time.time() * 1000)
     records = {}
     for game in games:
         for station in game["stations"]:
             name = game["id"] + "/" + station["id"]
-            video = {"id": "AAAAAAAAAAA", "title": name, "channelId": None, "channel": "test", "seconds": 3600}
+            video = {"id": sources[name][0] if real and sources.get(name) else "AAAAAAAAAAA", "title": name,
+                     "channelId": None, "channel": "test", "seconds": 900 if real else 3600}
             records[name] = {"status": "AVAILABLE", "reason": "test", "validatedAt": now, "primary": {
                 "video": video, "score": 100, "referenceSeconds": 3600, "deviation": 0.0, "evidence": "test"}}
     saved = {"directoryVersion": 1_000_000, "records": records, "initialComplete": True,
@@ -168,6 +172,64 @@ def expect_colour(colour):
     raise SystemExit(f"The background is not {colour}: {middle}")
 
 
+SONG_CHECK = """
+import app.frequencymobile.radio.*;
+import java.util.List;
+public class SongCheck {
+    public static void main(String[] arguments) {
+        try {
+            java.util.regex.Pattern.compile("\\\\{\\\\s*}");
+            System.out.println("PATTERN accepted");
+        } catch (RuntimeException error) {
+            System.out.println("PATTERN rejected by Android");
+        }
+        List<RadioDiscovery.Track> tracks = TrackListKt.parseTrackList(
+                "0:00 Test Band - \\"First\\" ()\\n3:20 [] Sample Duo - Second\\n1:02:05 {} Demo Trio - Third", 7200000L);
+        for (RadioDiscovery.Track track : tracks) System.out.println("SONG " + track.startMs() + " " + track.label());
+    }
+}
+"""
+
+
+def check_song_names():
+    """Reads a song list with the app's own code on Android, whose patterns are stricter than those of the unit tests."""
+    work = Path("/tmp/songcheck")
+    work.mkdir(exist_ok=True)
+    (work / "SongCheck.java").write_text(SONG_CHECK)
+    (work / "stub/app/frequencymobile/radio").mkdir(parents=True, exist_ok=True)
+    package = "package app.frequencymobile.radio; "
+    (work / "stub/app/frequencymobile/radio/RadioDiscovery.java").write_text(
+        package + "public interface RadioDiscovery { record Track(long startMs, String label) {} }")
+    (work / "stub/app/frequencymobile/radio/TrackListKt.java").write_text(
+        package + "public class TrackListKt { public static native java.util.List<RadioDiscovery.Track> "
+                  "parseTrackList(String text, long durationMs); }")
+    tools = sorted(Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
+    subprocess.run(["javac", "--release", "17", "-sourcepath", "stub", "-d", "out", "SongCheck.java"], cwd=work, check=True)
+    subprocess.run([str(tools / "d8"), "--min-api", "26", "--output", ".", "out/SongCheck.class"], cwd=work, check=True)
+    adb("push", str(work / "classes.dex"), "/data/local/tmp/songcheck.dex")
+    installed = adb("shell", "pm", "path", APP).decode().split(":", 1)[1].split()[0]
+    answer = adb("shell", f"CLASSPATH=/data/local/tmp/songcheck.dex:{installed} app_process / SongCheck 2>&1", check=False).decode()
+    print(answer)
+    for line in ["SONG 0 Test Band – First", "SONG 200000 Sample Duo – Second", "SONG 3725000 Demo Trio – Third"]:
+        assert line in answer, f"Missing: {line}"
+
+
+def check_playback():
+    """Plays a station. Fails only on a crash, as YouTube may refuse the build server."""
+    placeholder_stations(real=True)
+    launch()
+    tap("Vice City,")
+    find("Load for the road")
+    tap("Play")
+    for _ in range(12):
+        time.sleep(4)
+        crashes()
+    print("after Play:", [text for text, _ in nodes()][:14])
+    print(adb("shell", "dumpsys", "media_session").decode(errors="replace").split("Sessions Stack")[-1][:1800])
+    shot("21-playing")
+    assert adb("shell", "pidof", APP, check=False).strip(), "The app is no longer running"
+
+
 def check_station_pictures():
     station_pictures()
     launch()
@@ -233,6 +295,7 @@ adb("install", "-r", apk)
 adb("shell", "settings", "put", "global", "window_animation_scale", "0")
 adb("logcat", "-c", "-b", "all", check=False)
 
+check_song_names()
 launch()
 find("Games to show")
 shot("01-first-start")
@@ -330,5 +393,6 @@ tap("Favourites")
 time.sleep(1)
 shot("14-large-font-favourites")
 adb("shell", "settings", "put", "system", "font_scale", "1.0")
+check_playback()
 crashes()
 print("All screens passed")

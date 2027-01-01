@@ -11,7 +11,8 @@ private const val MIN_TRACKS = 3
 private const val MAX_LABEL = 120
 private val timestamp = Regex("""(?<![\d:.])(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)(?![\d:])""")
 private val numbering = Regex("""^\s*(?:#?\d{1,3}\s*[.)]|#\d{1,3}\b)\s*""")
-private val brackets = Regex("""\(\s*\)|\[\s*]|\{\s*}""")
+// Android rejects a closing brace without a backslash, although Java on a computer accepts it.
+private val brackets = Regex("""\(\s*\)|\[\s*\]|\{\s*\}""")
 private val link = Regex("""https?://\S+""")
 private val quotes = Regex("""["“”„]""")
 private const val EDGE = " \t\u00a0-–—|:;,.•·*~>=→▶►_"
