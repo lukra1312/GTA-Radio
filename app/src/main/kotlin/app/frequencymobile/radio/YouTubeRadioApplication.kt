@@ -55,7 +55,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import java.util.function.Function
 
 @UnstableApi
@@ -119,6 +121,21 @@ class YouTubeRadioApplication : Application(), RadioDiscovery {
     override fun reassessSource(stationId: String, videoId: String,
         buffer: Function<RadioDiscovery.Source, ListenableFuture<Boolean>>) =
         discovery.reassessSource(stationId, videoId, buffer)
+    private val trackLists = LruCache<String, List<RadioDiscovery.Track>>(40)
+    override fun trackList(videoId: String, durationMs: Long): ListenableFuture<List<RadioDiscovery.Track>> {
+        trackLists.get(videoId)?.let { return Futures.immediateFuture(it) }
+        val result = SettableFuture.create<List<RadioDiscovery.Track>>()
+        playbackScope.launch {
+            try {
+                val tracks = tracksFrom(youtube.videoPage(videoId), durationMs)
+                trackLists.put(videoId, tracks)
+                result.set(tracks)
+            } catch (error: Exception) {
+                result.setException(error)
+            }
+        }
+        return result
+    }
     override fun playbackFormat(videoId: String) = youtube.playbackFormat(videoId)
     override fun discoveryStatus() = discovery.status()
     override fun discoveryAdvice() = discovery.advice()
@@ -647,6 +664,20 @@ internal class YouTubeClientConnection(private val connectivity: ConnectivityMan
         } catch (error: Exception) {
             scanNetworkDiagnostics.failure("Check search ${networkError(error)}")
             throw TemporaryStationCheck(failureDetail("Search request", error))
+        }
+    }
+
+    /** Description and chapters of a recording. */
+    suspend fun videoPage(id: String): JsonObject {
+        val network = connectivity?.activeNetwork
+        return retryAddress(network, useIpv4(network), confirm = false) { ipv4 ->
+            withSession(ipv4) { current ->
+                withTimeoutOrNull(15_000L) {
+                    val response = current.tube.next(YouTubeClient.WEB, id, null, null, null, null, null)
+                    if (response.status.value != 200) throw IOException("Song list · HTTP ${response.status.value}")
+                    response.body<JsonObject>()
+                } ?: throw SocketTimeoutException("Song list timed out")
+            }
         }
     }
 

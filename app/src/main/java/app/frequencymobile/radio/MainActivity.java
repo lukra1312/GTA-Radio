@@ -2195,7 +2195,6 @@ public final class MainActivity extends Activity {
         boolean requested = searching || tuneStatus == RadioService.TUNE_CHANGING_SOURCE
                 || (controller != null && controller.getPlayWhenReady() && controller.getPlayerError() == null);
         String subtitle = station.game.name;
-        boolean showingTrack = false;
         if (unavailable) {
             subtitle = getString(R.string.player_unavailable);
         } else if (pendingTune != null || pendingDirection != 0) {
@@ -2215,12 +2214,10 @@ public final class MainActivity extends Activity {
                     && station.id.equals(controller.getCurrentMediaItem().mediaId)
                     && controller.getMediaMetadata().artist != null) {
                 subtitle = controller.getMediaMetadata().artist.toString();
-                showingTrack = true;
             }
         }
-        String miniSubtitle = showingTrack ? station.game.name : subtitle;
-        mini.update(station, requested, miniSubtitle);
-        miniOpenDescription(station, miniSubtitle);
+        mini.update(station, requested, subtitle);
+        miniOpenDescription(station, subtitle);
         if (expanded != null) expanded.update(station, requested, subtitle);
         for (Tile tile : visibleTiles) tile.update(station, playing);
         for (GameCard card : visibleGameCards) card.update(station, playing);

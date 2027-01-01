@@ -206,6 +206,71 @@ public final class RadioService extends MediaLibraryService {
         return true;
     }
 
+    // ---- Name of the song on air ----
+
+    private static final long SONG_CHECK_MS = 5_000, SONG_RETRY_MS = 60_000;
+    private final Runnable songCheck = this::updateSong;
+    private RadioPlayer radio;
+    private String songsVideo, song;
+    /** Null until the list of the current recording has arrived. */
+    private List<RadioDiscovery.Track> songs;
+    private long songsRetryAt;
+    private boolean songsLoading;
+
+    /** Names the song at the current position and looks again at the next change, but only while playing. */
+    private void updateSong() {
+        handler.removeCallbacks(songCheck);
+        if (destroyed) return;
+        String video = activeVideoId();
+        if (!Objects.equals(video, songsVideo)) {
+            songsVideo = video;
+            songs = null;
+            songsLoading = false;
+            songsRetryAt = 0;
+        }
+        long position = engine.getCurrentPosition(), wait = SONG_CHECK_MS;
+        String name = null;
+        if (songs != null) {
+            for (RadioDiscovery.Track track : songs) {
+                if (track.startMs() > position) {
+                    wait = Math.min(wait, track.startMs() - position + 50);
+                    break;
+                }
+                name = track.label();
+            }
+        } else if (video != null && engine.isPlaying()) {
+            loadSongs(video);
+        }
+        if (!Objects.equals(name, song)) {
+            song = name;
+            if (radio != null) radio.metadataChanged();
+        }
+        // A recording without a list has nothing more to look up.
+        if (engine.isPlaying() && (songs == null || !songs.isEmpty())) handler.postDelayed(songCheck, wait);
+    }
+
+    private void loadSongs(String video) {
+        if (songsLoading || SystemClock.elapsedRealtime() < songsRetryAt) return;
+        RadioDiscovery.Source source = catalog.discovery.checkedSource(currentStationId(), video);
+        songsLoading = true;
+        ListenableFuture<List<RadioDiscovery.Track>> request =
+                catalog.discovery.trackList(video, source == null ? 0 : source.durationMs());
+        String station = currentStationId();
+        request.addListener(() -> {
+            if (destroyed || !video.equals(songsVideo)) return;
+            songsLoading = false;
+            try {
+                songs = request.get();
+                playbackDiagnostics.record(station, songs.isEmpty() ? "No song list for this recording"
+                        : "Song list · " + songs.size() + " entries");
+            } catch (Exception error) {
+                songsRetryAt = SystemClock.elapsedRealtime() + SONG_RETRY_MS;
+                playbackDiagnostics.record(station, "Song list unavailable · trying again later");
+            }
+            updateSong();
+        }, command -> handler.post(command));
+    }
+
     private final Runnable recoveryDeadline = this::expireRecovery;
     private void expireRecovery() {
         if (engine.isPlaying() || !engine.getPlayWhenReady()
@@ -417,6 +482,11 @@ public final class RadioService extends MediaLibraryService {
                         }
                     }
                 }
+                if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)
+                        || events.contains(Player.EVENT_IS_PLAYING_CHANGED)
+                        || events.contains(Player.EVENT_POSITION_DISCONTINUITY)) updateSong();
+                // The engine reports metadata without the song, for example once it has read the file's own tags.
+                if (song != null && radio != null && events.contains(Player.EVENT_MEDIA_METADATA_CHANGED)) radio.metadataChanged();
                 if (session != null && events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                     updateCarButtons();
                     notifyBrowseSize(RadioLibrary.CURRENT);
@@ -435,7 +505,8 @@ public final class RadioService extends MediaLibraryService {
                 new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
                         | Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        session = new MediaLibrarySession.Builder(this, new RadioPlayer(engine), new SessionCallback())
+        radio = new RadioPlayer(engine);
+        session = new MediaLibrarySession.Builder(this, radio, new SessionCallback())
                 .setSessionActivity(activity)
                 .setMediaButtonPreferences(carButtons(start))
                 .build();
@@ -1155,7 +1226,31 @@ public final class RadioService extends MediaLibraryService {
     }
 
     private final class RadioPlayer extends ForwardingPlayer {
+        private final Set<Player.Listener> listeners = new java.util.LinkedHashSet<>();
+
         RadioPlayer(Player player) { super(player); }
+
+        @Override public void addListener(Player.Listener listener) {
+            listeners.add(listener);
+            super.addListener(listener);
+        }
+
+        @Override public void removeListener(Player.Listener listener) {
+            listeners.remove(listener);
+            super.removeListener(listener);
+        }
+
+        /** Names the song here, because changing the media item itself could interrupt the audio. */
+        @Override public MediaMetadata getMediaMetadata() {
+            MediaMetadata station = super.getMediaMetadata();
+            return song == null ? station : station.buildUpon().setArtist(song).build();
+        }
+
+        void metadataChanged() {
+            MediaMetadata metadata = getMediaMetadata();
+            for (Player.Listener listener : new ArrayList<>(listeners)) listener.onMediaMetadataChanged(metadata);
+        }
+
         @Override public void play() {
             if (catalog.discovery.catalogueRestoring()) {
                 int generation = ++selectionGeneration;

@@ -12,6 +12,8 @@ public interface RadioDiscovery {
     default boolean ipv4RecoveryPossible() { return false; }
     record Source(String videoId, long durationMs) {}
     record Recording(String videoId, long durationMs, String title) {}
+    /** @param label artist and song in the order the recording's page lists them */
+    record Track(long startMs, String label) {}
     record Progress(int checked, int total, boolean paused) {}
     Source source(String stationId);
     Source checkedSource(String stationId, String videoId);
@@ -32,6 +34,8 @@ public interface RadioDiscovery {
     void removeDiscoveryListener(Runnable listener);
     void preferRecording(String stationId, String videoId);
     void recordPlayback(String stationId, String videoId);
+    /** Songs of a recording in order, or an empty list if its page names none. Fails without a connection. */
+    ListenableFuture<List<Track>> trackList(String videoId, long durationMs);
     String playbackFormat(String videoId);
     String discoveryStatus();
     default String discoveryAdvice() { return null; }

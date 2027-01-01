@@ -23,6 +23,8 @@ final class CarDialRenderer {
     private static final int LOGO_PAD = 22;
     private static final float HALF = .5f;
     private static final float LOGO_HEIGHT = .82f;
+    /** Between artist and song. */
+    private static final String SONG_SEPARATOR = " – ";
 
     final CarDialTheme theme;
     final List<Item> items;
@@ -124,7 +126,14 @@ final class CarDialRenderer {
         label(canvas, current.name, base, unit * (wheel ? .066f : .092f), 1);
         String line = current.detail == null ? status
                 : status == null || status.isEmpty() ? current.detail : current.detail + " · " + status;
-        label(canvas, line, base + unit * (wheel ? .058f : .075f), unit * .048f, .9f);
+        float below = base + unit * (wheel ? .058f : .075f), size = unit * .048f;
+        int split = line == null ? -1 : line.indexOf(SONG_SEPARATOR);
+        if (split > 0 && tooWide(line, below, size)) {
+            label(canvas, line.substring(0, split), below, size, .9f);
+            label(canvas, line.substring(split + SONG_SEPARATOR.length()), below + size * 1.2f, size, .9f);
+        } else {
+            label(canvas, line, below, size, .9f);
+        }
     }
 
     /** One station on a backdrop, for grids in media apps. */
@@ -233,15 +242,22 @@ final class CarDialRenderer {
         canvas.restoreToCount(save);
     }
 
+    private boolean tooWide(String value, float baseline, float size) {
+        text.setTextSize(size);
+        return text.measureText(value) > labelLimit(baseline);
+    }
+
+    private float labelLimit(float baseline) {
+        if (!theme.wheel()) return area.width() * .9f;
+        // Ends before the enlarged logo of the current station.
+        float inner = ringRadius() - ringIcon() * .7f, below = baseline - centreY;
+        return 2 * (float) Math.sqrt(Math.max(0, inner * inner - below * below));
+    }
+
     private void label(Canvas canvas, String value, float baseline, float size, float opacity) {
         if (value == null || value.isEmpty()) return;
         text.setTextSize(size);
-        float limit = area.width() * .9f;
-        if (theme.wheel()) {
-            // Ends before the enlarged logo of the current station.
-            float inner = ringRadius() - ringIcon() * .7f, below = baseline - centreY;
-            limit = 2 * (float) Math.sqrt(Math.max(0, inner * inner - below * below));
-        }
+        float limit = labelLimit(baseline);
         float width = text.measureText(value);
         if (width > limit) text.setTextSize(size * limit / width);
         text.setColor(Math.round(255 * opacity) << 24 | 0xffffff);

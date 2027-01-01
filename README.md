@@ -29,6 +29,10 @@ You’ll need **Android 8.0 or newer** and an internet connection. No account is
 
 The app does not bundle station recordings. Which stations you can play depends on the recordings available to you on YouTube.
 
+## Song and artist
+
+While a station plays, the phone and Android Auto show the current song and artist. The names come from the chapters or the track list on the recording's YouTube page, so they appear only if that page has one. Otherwise you see the name of the game. Another recording of the station may have a list: hold Play to choose one.
+
 ## The background
 
 On the phone, two animated scenes take turns behind each game: skylines, coasts, harbours, hills and more. They are original drawings made for this app, not pictures from the games. They are drawn as shapes, so they stay sharp on every display. Choose **Settings → Player background → Fixed** to keep them still. They also rest while the battery saver is on.
