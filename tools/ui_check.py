@@ -194,7 +194,7 @@ for language, title in {"de": "Spiel wählen", "pl": "Wybierz grę", "fr": "Choi
         time.sleep(1)
         shot("11-settings")
         tap("Eigene Hintergrundbilder")
-        find("Bilder wählen")
+        find("BILDER WÄHLEN")
         shot("11b-own-pictures")
         adb("shell", "input", "keyevent", "BACK")
         time.sleep(1)
