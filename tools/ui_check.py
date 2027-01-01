@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import time
+import traceback
 import zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -130,7 +131,7 @@ def plain_picture(colour):
 
 def vice_city():
     game = next(g for g in json.loads(Path("app/src/main/assets/catalog.json").read_text()) if g["id"] == "vc")
-    return game["name"], [(s["id"], s["name"]) for s in game["stations"]]
+    return game["short"], [(s["id"], s["name"]) for s in game["stations"]]
 
 
 def station_pictures():
@@ -361,8 +362,16 @@ shot("09-loading")
 adb("shell", "input", "keyevent", "BACK")
 find("Choose a game")
 
-check_station_pictures()
-adb("shell", "rm", "-r", f"/data/data/{APP}/no_backup/backdrops")
+# Later screens still run after a failure here, so that one run shows every problem.
+problems = []
+for check in (check_station_pictures, check_playback):
+    try:
+        check()
+    except (SystemExit, Exception) as error:
+        traceback.print_exc()
+        problems.append(f"{check.__name__}: {error}")
+adb("shell", "rm", "-rf", f"/data/data/{APP}/no_backup/backdrops")
+placeholder_stations()
 
 for language, title in {"de": "Spiel wählen", "pl": "Wybierz grę", "fr": "Choisir un jeu"}.items():
     adb("shell", "cmd", "locale", "set-app-locales", APP, "--user", "0", "--locales", language)
@@ -393,6 +402,7 @@ tap("Favourites")
 time.sleep(1)
 shot("14-large-font-favourites")
 adb("shell", "settings", "put", "system", "font_scale", "1.0")
-check_playback()
 crashes()
+if problems:
+    raise SystemExit("\n".join(problems))
 print("All screens passed")
